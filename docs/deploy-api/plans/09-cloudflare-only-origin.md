@@ -53,4 +53,8 @@ returns 444. The user has run the VPS steps.
   loop from the README: `nginx -t` passes, each bonbocon file has the include twice; from a non-Cloudflare address every bonbocon
   host on 80 and 443, the bare IP and an unknown host get an empty reply (curl 52); wish-list still answers (301 on 80, 502 on 443
   because nothing ran behind it); with the test network added to the map, admin and courses are served again.
-- Not tested: the real VPS, certbot renewal through Cloudflare, ufw.
+- Applied on the VPS by the user, 2026-11-15. Checked from outside: the bare IP and a direct hit on courses.bonbocon.com get an
+  empty reply (curl 52); courses/admin 200, `api/v1/health` 200, monitor 302 through Cloudflare; wish-list answers.
+  `certbot renew --dry-run` passes for api.bonbocon.com (+4 names), monitor.bonbocon.com and wish-list; the only failures were the
+  retired DuckDNS certs (`admin-cheflan`, `course-cheflan`, NXDOMAIN), to be removed with `certbot delete`. ufw is active: deny
+  incoming, allow 22 and 80/443 (two equivalent 80/443 rules, harmless); other ports time out from outside.
