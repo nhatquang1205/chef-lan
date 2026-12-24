@@ -1,0 +1,79 @@
+# Bakery stock module, staff permissions, admin BFF
+
+Chef Lan's bakery needs to know, per product, how much was produced, how much was sold and how much is really on the
+shelf, shift by shift, and to see where the numbers disagree. The people who enter those numbers are internal staff
+(`identity.users`): bakers and sellers. That brings three things this backend does not have yet: permissions finer than
+Admin/Staff, a screen to manage staff accounts, and a second API. The admin app reaches both APIs through a BFF.
+
+## Decisions (confirmed with the user, 2026-12-24)
+
+| | |
+|---|---|
+| Who | Only `identity.users` (staff). Customers are not involved |
+| Backend | A new API, **`ChefLan.Stock.API`**, on the same five inner projects, with its own `StockDbContext`, schema `stock` and its own migrations history table, in the same Postgres. It is **internal only** (bound to `127.0.0.1`, no public host); only the BFF calls it |
+| BFF | A new **`ChefLan.Admin.Bff`** (YARP). The admin app calls only the BFF (`admin.bonbocon.com/api/...`), for courses **and** stock. Admin login goes through the BFF; the API tokens live in an **encrypted httpOnly cookie** (ASP.NET Data Protection, keys persisted so a restart does not sign people out). Logout revokes the refresh token at the courses API. The customer website keeps calling the courses API directly; a BFF for the website is a later, separate project |
+| Login | Staff still sign in against the courses API (it owns `identity`). The stock API only validates the staff (`Internal`) JWT and its permission claims |
+| Permissions | **Function permissions stored in the DB.** The catalog of permission codes is defined in code and written to `identity.permissions` by migrations. Admin creates **groups**, ticks permissions for a group, and puts staff in one or more groups. `Role = Admin` keeps every permission. Endpoints declare the permission they need **in code**; the admin menu declares it **in frontend code**. No menu or endpoint mapping in the DB (unlike Torino) |
+| Existing course admin | Every `/api/v1/admins/**` endpoint requires its own permission (`courses.manage`, `customers.manage`, `orders.manage`, ...). Existing `Staff` accounts are put in a seeded group "Quản lý khoá học" with those permissions, so nobody loses access |
+| Staff on the website | Full access to every published course only with `courses.view_all`. A staff account without it (a baker, a seller) is treated as owning nothing |
+| Staff management | Built in this module: Admin creates, edits, deactivates staff accounts and assigns groups, in the admin app |
+| Products | Own catalog in `stock`: name, code (to match a KiotViet product code later), unit, category, sale price (VND), shelf life in days |
+| Stock level | **Totals per product**, not batches. Leftovers **carry over** to the next shift and the next day. Expired bread is recorded as waste by the seller |
+| Sales | **Entered by hand** by the seller at shift close (from the POS report) for now. KiotViet sync comes later; the sales source is kept behind a port so it can be swapped without changing the screens |
+| Shifts | Defined by Admin (name, start, end). Counting and sales entry happen at the **end of each shift** |
+| Approvals | A baker enters each batch; a seller on duty **approves** it. At shift close the outgoing seller counts and hands over; the next shift's seller **approves** the handover (the last shift of the day is approved by the first shift next morning). Anyone with the seller permission can approve; the system records who did. The approver may **enter their own number** instead of agreeing: both numbers and the difference are kept, the approver's number is used |
+| Closing | A shift cannot be closed while a batch of that shift is still unapproved. A closed and approved shift is locked |
+
+## KiotViet (research, 2026-12-24; not used yet)
+
+Public API (retail edition docs, https://www.kiotviet.vn/huong-dan-su-dung-public-api-retail/): OAuth2 client
+credentials at `https://id.kiotviet.vn/connect/token` (scope `PublicApi.Access`, token 24 h), calls to
+`https://public.kiotapi.com` with headers `Retailer: <shop>` and `Authorization: Bearer`. `GET /invoices` filters by
+branch, status and purchase date, 100 per page, with line items (product id/code, quantity). Webhook `invoice.update`.
+GET limit 5,000/h. Counting units sold needs: skip cancelled invoices (status 2), subtract `/returns` (no webhook),
+convert units (`masterProductId`, `conversionValue`), expand combos (`comboItems`), and bucket by shift ourselves.
+Unconfirmed: which plans include the API and its price, whether the F&B edition has the same API, webhook signing.
+The shop does not use KiotViet yet.
+
+## The stock ledger (shared rule)
+
+For a product in a shift:
+
+```
+expected = opening + produced (approved batches) - sold - waste
+variance = counted - expected
+```
+
+`opening` is the previous shift's approved handover count (0 for a product's first shift). The approver's number wins
+whenever the approver entered one. Everything above is stored per shift and product when the shift is closed, so a
+report never recomputes history from changed products.
+
+## Permission catalog (proposal; codes never change once shipped)
+
+| Code | Grants |
+|---|---|
+| `staff.manage` | staff accounts, groups, permissions screen |
+| `courses.manage` | categories, courses, lessons, videos, images, included courses, uploads |
+| `courses.view_all` | every published course on the website without owning it |
+| `customers.manage` | customers, invitations, enrollments, lesson enrollments |
+| `orders.manage` | orders, mark paid, staff-created orders, payments |
+| `stock.catalog.manage` | stock products, product categories, shift definitions |
+| `stock.production.write` | enter and correct own batches (baker) |
+| `stock.shift.operate` | approve batches, close a shift, approve a handover (seller) |
+| `stock.reports.read` | ledger and variance reports |
+
+## Plans
+
+| # | Repo | Plan | Status |
+|---|---|---|---|
+| 1 | chef-lan | [Staff permissions and staff management](plans/01-staff-permissions.md) | todo |
+| 2 | chef-lan | Admin BFF (`ChefLan.Admin.Bff`, YARP, cookie session) | to be written after 1 |
+| 3 | chef-lan | Stock API foundation: project, `StockDbContext`, products, categories, shifts | to be written after 1 |
+| 4 | chef-lan | Stock workflow: batches and approval, shift close, handover, ledger, reports | to be written after 3 |
+| 5 | chef-lan | Deploy: two new containers, nginx `admin.bonbocon.com/api` -> BFF, CI | to be written after 2 and 3 |
+| 6 | chef-lan-admin | Login through the BFF, menu and routes by permission | after 1 and 2 |
+| 7 | chef-lan-admin | Staff and groups screens | after 1 and 6 |
+| 8 | chef-lan-admin | Stock screens (baker, seller, reports, catalog) | after 4 and 6 |
+| 9 | chef-lan-web | Staff without `courses.view_all` owns nothing (if any web change is needed) | after 1 |
+
+Each later plan is written just before it is handed out, against the code as it is then.
