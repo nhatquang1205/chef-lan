@@ -21,6 +21,9 @@ public interface ICurrentUser
 
     bool IsCustomer { get; }
 
+    /// <summary>False unless the caller is staff; an Admin has every permission.</summary>
+    bool HasPermission(string code);
+
     /// <summary>False unless the caller is staff.</summary>
     bool TryGetStaffId(out long userId);
 

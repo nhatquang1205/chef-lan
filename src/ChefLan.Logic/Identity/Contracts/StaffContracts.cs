@@ -14,7 +14,8 @@ public sealed record StaffResponse(
     string DisplayName,
     string Role,
     string? JobTitle,
-    bool MustChangePassword);
+    bool MustChangePassword,
+    IReadOnlyList<string> Permissions);
 
 public sealed record StaffAuthResponse(
     string AccessToken,

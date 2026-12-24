@@ -18,7 +18,8 @@ public sealed class JwtTokenService(IOptionsMonitor<JwtOptions> options, IClock 
             data.UserId,
             data.Email,
             data.DisplayName,
-            data.Role);
+            data.Role,
+            data.Permissions);
 
     public AccessToken CreateCustomerToken(CustomerTokenData data) =>
         Create(
@@ -27,7 +28,8 @@ public sealed class JwtTokenService(IOptionsMonitor<JwtOptions> options, IClock 
             data.CustomerId,
             data.Email,
             data.FullName,
-            role: null);
+            role: null,
+            permissions: []);
 
     public TimeSpan RefreshTokenLifetime(string scheme) =>
         TimeSpan.FromDays(options.Get(scheme).RefreshTokenDays);
@@ -38,7 +40,8 @@ public sealed class JwtTokenService(IOptionsMonitor<JwtOptions> options, IClock 
         long subject,
         string email,
         string name,
-        string? role)
+        string? role,
+        IReadOnlyCollection<string> permissions)
     {
         var o = options.Get(scheme);
         var issuedAt = clock.UtcNow;
@@ -56,6 +59,8 @@ public sealed class JwtTokenService(IOptionsMonitor<JwtOptions> options, IClock 
         {
             claims.Add(new Claim(ChefLanClaimTypes.Role, role));
         }
+
+        claims.AddRange(permissions.Select(p => new Claim(ChefLanClaimTypes.Permission, p)));
 
         var descriptor = new SecurityTokenDescriptor
         {

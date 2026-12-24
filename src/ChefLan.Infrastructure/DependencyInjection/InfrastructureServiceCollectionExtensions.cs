@@ -52,6 +52,7 @@ public static class InfrastructureServiceCollectionExtensions
         // identity (staff)
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUserRefreshTokenRepository, UserRefreshTokenRepository>();
+        services.AddScoped<IStaffGroupRepository, StaffGroupRepository>();
 
         // customers (buyers)
         services.AddScoped<ICustomerRepository, CustomerRepository>();

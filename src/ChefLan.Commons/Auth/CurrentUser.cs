@@ -35,6 +35,8 @@ public sealed class CurrentUser : ICurrentUser
 
     public bool IsCustomer => Source == ActorType.Customer;
 
+    public bool HasPermission(string code) => IsStaff && _principal!.HasStaffPermission(code);
+
     public bool TryGetStaffId(out long userId) => TryGetSubject(IsStaff, out userId);
 
     public bool TryGetCustomerId(out long customerId) => TryGetSubject(IsCustomer, out customerId);

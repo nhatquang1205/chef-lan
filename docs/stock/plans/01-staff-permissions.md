@@ -94,3 +94,31 @@ sees every course on the website, and there is no way to create a staff account 
 - Implementation notes added here.
 
 ## Implementation notes
+
+Done 2026-12-24.
+
+**Files.** New: `Commons/Auth/{Permissions,PermissionRequirement}.cs`; `Domain/Identity/Entities/{Permission,StaffGroup,StaffGroupPermission,UserStaffGroup}.cs`;
+four configurations and migration `20261224034426_StaffPermissions` in `ChefLan.DB`; `StaffGroupRepository`; `Logic/Identity`
+(`StaffAdminService`, `EffectivePermissions`, contracts, ports, validators); controllers `AdminPermissions`, `AdminStaffGroups`,
+`AdminStaff`; tests `PermissionPolicyTests`, `StaffAdminServiceTests`. Changed: auth in Commons (policies, `perm` claim,
+`ICurrentUser.HasPermission`), `StaffAuthService`, `IUserRepository`/`UserRepository` (`ListAsync` was a skeleton),
+`EnrollmentService`, the three website controllers, the ten admin controllers.
+
+**Differences from the plan.**
+- `Permission.Group` is column `group_name` (`group` is reserved in SQL).
+- Unknown `groupIds` answer 400 `identity.unknown_group` (the plan named no code).
+- The unused `identity.email_already_used` error became `identity.email_taken`.
+- The admin-only rule also covers reset-password on an Admin. The actor's role is read from the database, not the token.
+- `PUT /staff/{id}` without `isActive` is 400, not a deactivation.
+- A staff viewer without `courses.view_all` gets `GET /courses/{slug}/access` through a new `GetNoCourseAccessAsync`
+  (nothing owned, no quote), since the customer path needs a customer id.
+
+**Verified.** Release build with warnings as errors; 126 tests pass; migration applied to the local database, and on a scratch
+database from the previous migration with existing staff (through `dotnet ef` and the idempotent SQL, run twice). Curl-style
+script against a local API on 5059: every guarded admin action (67) is 401 anonymous, 401 customer, 403 production-only staff,
+plus the "Done when" cases and the staff rules.
+
+**Deploy note.** The migration only creates tables and inserts rows (backwards-compatible). Access tokens issued before the deploy
+have no `perm` claims, so a signed-in `Staff` user gets 403 until their next refresh (at most 15 minutes). Admins are unaffected.
+
+**Not verified.** Uploads with a real B2 or Bunny account (only their policy); the admin and website front ends.

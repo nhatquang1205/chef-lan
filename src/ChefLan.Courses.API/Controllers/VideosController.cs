@@ -27,7 +27,8 @@ public sealed class VideosController(IPlaybackService playback, ICurrentUser cur
     {
         long? customerId = currentUser.TryGetCustomerId(out var id) ? id : null;
 
-        var result = await playback.GetAsync(publicId, customerId, currentUser.TryGetStaffId(out _), cancellationToken);
+        var viewerIsStaff = currentUser.TryGetStaffId(out _) && currentUser.HasPermission(Permissions.CoursesViewAll);
+        var result = await playback.GetAsync(publicId, customerId, viewerIsStaff, cancellationToken);
 
         // A signed link must never be cached or shared by a proxy.
         Response.Headers.CacheControl = "no-store";

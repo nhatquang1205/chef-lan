@@ -27,6 +27,8 @@ public sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUse
 
     public bool IsCustomer => Inner.IsCustomer;
 
+    public bool HasPermission(string code) => Inner.HasPermission(code);
+
     public bool TryGetStaffId(out long userId) => Inner.TryGetStaffId(out userId);
 
     public bool TryGetCustomerId(out long customerId) => Inner.TryGetCustomerId(out customerId);

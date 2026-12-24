@@ -77,6 +77,8 @@ public sealed class CoursesController(ICourseCatalogService catalog, ICurrentUse
 
         Response.Headers.CacheControl = "private, no-store";
 
-        return (await catalog.GetPublishedLessonAsync(slug, lessonSlug, customerId, currentUser.TryGetStaffId(out _), cancellationToken)).ToActionResult(this);
+        var viewerIsStaff = currentUser.TryGetStaffId(out _) && currentUser.HasPermission(Permissions.CoursesViewAll);
+
+        return (await catalog.GetPublishedLessonAsync(slug, lessonSlug, customerId, viewerIsStaff, cancellationToken)).ToActionResult(this);
     }
 }

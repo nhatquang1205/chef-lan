@@ -13,6 +13,7 @@ public static class IdentityModule
     public static IServiceCollection AddIdentityModule(this IServiceCollection services)
     {
         services.AddScoped<IStaffAuthService, StaffAuthService>();
+        services.AddScoped<IStaffAdminService, StaffAdminService>();
         services.AddValidatorsFromAssemblyContaining<IStaffAuthService>(
             includeInternalTypes: true,
             filter: f => f.ValidatorType.Namespace == typeof(IdentityModule).Namespace + ".Validators");

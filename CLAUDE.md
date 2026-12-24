@@ -12,6 +12,8 @@ record. Courses, lessons and video links live in this backend. It also serves th
 **Status**: the solution structure, schema and **authentication** (staff and customer login,
 refresh, logout, `me`, rate limiting) and **content CRUD** (categories, courses, lessons,
 lesson videos, publish) are done and verified — see `docs/auth/` and `docs/course-content/`.
+Staff have function permissions through groups,
+with staff management endpoints (`docs/stock/`, plan 1).
 Next: enrollments and the customer learning endpoints. The docs carry the reasoning behind
 most decisions below.
 
@@ -213,8 +215,20 @@ gets *that* answer and is never retried as staff. Admin endpoints (`/api/v1/admi
 **Staff on the website see everything published.** The lesson page (`GET /courses/{slug}/lessons/{lessonSlug}`) and
 playback (`GET /videos/{publicId}/playback`) require a signed-in account (`AnyUser`: customer OR staff token; anonymous
 is 401). A staff token gets full access there (every published video unlimited, every recipe) and
-`GET /courses/{slug}/access` answers "everything" with `viewerIsStaff: true`. The course list and course page stay
-public (`[AllowAnonymous]`). Who is asking is always decided with `ICurrentUser.TryGetStaffId/TryGetCustomerId`.
+`GET /courses/{slug}/access` answers "everything" with `viewerIsStaff: true`. **That needs `courses.view_all`**
+(Admin always has it): a staff account without it owns nothing (no recipes, free videos only, `viewerIsStaff: false`).
+The course list and course page stay public (`[AllowAnonymous]`). Who is asking is always decided with
+`ICurrentUser.TryGetStaffId/TryGetCustomerId`.
+
+**Staff permissions** (`docs/stock/`): the catalog is `ChefLan.Commons/Auth/Permissions.cs`, copied to
+`identity.permissions` by migration (`HasData`; adding a code needs a migration, codes are never renamed or reused).
+Admins put staff in groups (`identity.staff_groups`); `Role = Admin` has every permission, `Staff` the union of its
+groups'. Each code has a policy of the same name (Internal scheme, `act=Staff`); the staff access token carries one
+`perm` claim per permission (none for Admin), so a group or role change applies at the next refresh (up to 15 min).
+In code, ask `ICurrentUser.HasPermission`. `me`/login/refresh return the effective `permissions` as a UI hint.
+Staff and groups are managed at `/api/v1/admins/{staff,staff-groups,permissions}` (`staff.manage`, held by no seeded
+group). Only an Admin may create or touch an Admin; nobody deactivates themselves or changes their own role. A
+non-Admin given `staff.manage` can put anyone, themselves included, in any group: treat it as near-Admin.
 
 Login rules, identical for both populations (`ChefLan.Logic/Abstractions/LoginSecurity.cs`):
 5 failures lock for 15 minutes (the locked check runs *before* the password check, so the
@@ -292,8 +306,9 @@ Boundary invariants — these are what make a future service split cheap:
 ## API conventions
 
 - Admin routes are `/api/v1/admins/...` (plural); customer routes `/api/v1/...` are
-  read-only apart from auth. Admin controllers use `[Authorize(Policy = StaffOrAdmin)]`;
-  there is no Staff-vs-Admin permission split.
+  read-only apart from auth. Every admin controller names a permission
+  (`[Authorize(Policy = Permissions.CoursesManage)]`); `StaffOrAdmin` is only for what every staff member may do
+  (admin `me`, logout, change password). A new admin controller without a permission is open to bakers and sellers.
 - CORS: policy `Web`, origins from `Cors:AllowedOrigins` (empty = no cross-origin access;
   `http://localhost:3000` in Development; production lists both front ends, `Cors__AllowedOrigins__0`
   = the website, `__1` = the admin). No

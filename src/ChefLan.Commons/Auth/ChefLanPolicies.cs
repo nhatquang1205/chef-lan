@@ -5,7 +5,10 @@ public static class ChefLanPolicies
     /// <summary>Internal scheme, Staff actor, Admin role.</summary>
     public const string AdminOnly = "AdminOnly";
 
-    /// <summary>Internal scheme, Staff actor, Admin or Staff role.</summary>
+    /// <summary>
+    /// Internal scheme, Staff actor, Admin or Staff role. Only for what EVERY staff member may do (own profile,
+    /// password, logout); everything else names a permission from <see cref="Permissions"/>.
+    /// </summary>
     public const string StaffOrAdmin = "StaffOrAdmin";
 
     /// <summary>

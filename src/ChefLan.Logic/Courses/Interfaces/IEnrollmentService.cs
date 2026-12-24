@@ -35,6 +35,9 @@ public interface IEnrollmentService
     /// <summary>For a signed-in staff account: everything published in the course is accessible.</summary>
     Task<Result<CourseAccessResponse>> GetStaffCourseAccessAsync(string courseSlug, CancellationToken cancellationToken = default);
 
+    /// <summary>For a staff account without courses.view_all: it owns nothing.</summary>
+    Task<Result<CourseAccessResponse>> GetNoCourseAccessAsync(string courseSlug, CancellationToken cancellationToken = default);
+
     Task<Result<CourseAccessResponse>> GetCourseAccessAsync(
         string courseSlug, long customerId, CancellationToken cancellationToken = default);
 

@@ -1524,6 +1524,181 @@ namespace ChefLan.DB.Migrations.Courses
                     b.ToTable("customer_refresh_tokens", "customers");
                 });
 
+            modelBuilder.Entity("ChefLan.Domain.Identity.Entities.Permission", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("code");
+
+                    b.Property<string>("Group")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("group_name");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Sort")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort");
+
+                    b.HasKey("Code")
+                        .HasName("pk_permissions");
+
+                    b.ToTable("permissions", "identity");
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "staff.manage",
+                            Group = "Nhân viên",
+                            Name = "Quản lý nhân viên và phân quyền",
+                            Sort = 10
+                        },
+                        new
+                        {
+                            Code = "courses.manage",
+                            Group = "Khoá học",
+                            Name = "Quản lý khoá học",
+                            Sort = 20
+                        },
+                        new
+                        {
+                            Code = "courses.view_all",
+                            Group = "Khoá học",
+                            Name = "Xem tất cả khoá học trên website",
+                            Sort = 30
+                        },
+                        new
+                        {
+                            Code = "customers.manage",
+                            Group = "Khách hàng",
+                            Name = "Quản lý khách hàng và ghi danh",
+                            Sort = 40
+                        },
+                        new
+                        {
+                            Code = "orders.manage",
+                            Group = "Đơn hàng",
+                            Name = "Quản lý đơn hàng và thanh toán",
+                            Sort = 50
+                        },
+                        new
+                        {
+                            Code = "stock.catalog.manage",
+                            Group = "Tồn kho",
+                            Name = "Quản lý sản phẩm và ca làm",
+                            Sort = 60
+                        },
+                        new
+                        {
+                            Code = "stock.production.write",
+                            Group = "Tồn kho",
+                            Name = "Nhập mẻ bánh",
+                            Sort = 70
+                        },
+                        new
+                        {
+                            Code = "stock.shift.operate",
+                            Group = "Tồn kho",
+                            Name = "Duyệt mẻ, chốt ca và bàn giao",
+                            Sort = 80
+                        },
+                        new
+                        {
+                            Code = "stock.reports.read",
+                            Group = "Tồn kho",
+                            Name = "Xem báo cáo tồn kho",
+                            Sort = 90
+                        });
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Identity.Entities.StaffGroup", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<long?>("DeletedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("deleted_by_user_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_staff_groups");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("uq_staff_groups_name")
+                        .HasFilter("is_deleted = false");
+
+                    b.ToTable("staff_groups", "identity");
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Identity.Entities.StaffGroupPermission", b =>
+                {
+                    b.Property<long>("GroupId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("group_id");
+
+                    b.Property<string>("PermissionCode")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("permission_code");
+
+                    b.HasKey("GroupId", "PermissionCode")
+                        .HasName("pk_staff_group_permissions");
+
+                    b.HasIndex("PermissionCode")
+                        .HasDatabaseName("ix_staff_group_permissions_permission_code");
+
+                    b.ToTable("staff_group_permissions", "identity");
+                });
+
             modelBuilder.Entity("ChefLan.Domain.Identity.Entities.User", b =>
                 {
                     b.Property<long>("Id")
@@ -1695,6 +1870,25 @@ namespace ChefLan.DB.Migrations.Courses
                         .HasDatabaseName("ix_user_refresh_tokens_user_id_expires_at");
 
                     b.ToTable("user_refresh_tokens", "identity");
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Identity.Entities.UserStaffGroup", b =>
+                {
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
+                    b.Property<long>("GroupId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("group_id");
+
+                    b.HasKey("UserId", "GroupId")
+                        .HasName("pk_user_staff_groups");
+
+                    b.HasIndex("GroupId")
+                        .HasDatabaseName("ix_user_staff_groups_group_id");
+
+                    b.ToTable("user_staff_groups", "identity");
                 });
 
             modelBuilder.Entity("ChefLan.Domain.Courses.Entities.CourseCategory", b =>
@@ -1876,6 +2070,27 @@ namespace ChefLan.DB.Migrations.Courses
                     b.Navigation("Customer");
                 });
 
+            modelBuilder.Entity("ChefLan.Domain.Identity.Entities.StaffGroupPermission", b =>
+                {
+                    b.HasOne("ChefLan.Domain.Identity.Entities.StaffGroup", "Group")
+                        .WithMany("Permissions")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_group_permissions_staff_groups_group_id");
+
+                    b.HasOne("ChefLan.Domain.Identity.Entities.Permission", "Permission")
+                        .WithMany()
+                        .HasForeignKey("PermissionCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_staff_group_permissions_permissions_permission_code");
+
+                    b.Navigation("Group");
+
+                    b.Navigation("Permission");
+                });
+
             modelBuilder.Entity("ChefLan.Domain.Identity.Entities.UserRefreshToken", b =>
                 {
                     b.HasOne("ChefLan.Domain.Identity.Entities.User", "User")
@@ -1884,6 +2099,27 @@ namespace ChefLan.DB.Migrations.Courses
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_refresh_tokens_users_user_id");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Identity.Entities.UserStaffGroup", b =>
+                {
+                    b.HasOne("ChefLan.Domain.Identity.Entities.StaffGroup", "Group")
+                        .WithMany("Members")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_staff_groups_staff_groups_group_id");
+
+                    b.HasOne("ChefLan.Domain.Identity.Entities.User", "User")
+                        .WithMany("Groups")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_staff_groups_users_user_id");
+
+                    b.Navigation("Group");
 
                     b.Navigation("User");
                 });
@@ -1923,8 +2159,17 @@ namespace ChefLan.DB.Migrations.Courses
                     b.Navigation("RefreshTokens");
                 });
 
+            modelBuilder.Entity("ChefLan.Domain.Identity.Entities.StaffGroup", b =>
+                {
+                    b.Navigation("Members");
+
+                    b.Navigation("Permissions");
+                });
+
             modelBuilder.Entity("ChefLan.Domain.Identity.Entities.User", b =>
                 {
+                    b.Navigation("Groups");
+
                     b.Navigation("RefreshTokens");
                 });
 #pragma warning restore 612, 618

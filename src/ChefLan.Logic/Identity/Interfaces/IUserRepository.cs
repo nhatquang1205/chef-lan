@@ -15,7 +15,19 @@ public interface IUserRepository
 
     Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default);
 
-    Task<PagedResult<User>> ListAsync(PagedRequest request, string? search, CancellationToken cancellationToken = default);
+    /// <summary>With group memberships, tracked.</summary>
+    Task<User?> GetWithGroupsAsync(long id, CancellationToken cancellationToken = default);
+
+    /// <summary>The live groups the user is in, with their permissions.</summary>
+    Task<IReadOnlyList<StaffGroup>> ListGroupsAsync(long userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Newest first, with group memberships. <paramref name="search"/> matches name or email.</summary>
+    Task<PagedResult<User>> ListAsync(
+        PagedRequest request,
+        string? search,
+        bool? isActive,
+        long? groupId,
+        CancellationToken cancellationToken = default);
 
     void Add(User user);
 }

@@ -23,6 +23,24 @@ public static class IdentityErrors
     public static readonly Error AccountInactive =
         Error.Forbidden("identity.account_inactive", "This staff account is no longer active.");
 
-    public static Error EmailAlreadyUsed(string email) =>
-        Error.Conflict("identity.email_already_used", $"A staff account already uses {email}.");
+    public static Error EmailTaken(string email) =>
+        Error.Conflict("identity.email_taken", $"A staff account already uses {email}.");
+
+    public static Error GroupNotFound(long id) =>
+        Error.NotFound("identity.group_not_found", $"Staff group {id} was not found.");
+
+    public static Error GroupNameTaken(string name) =>
+        Error.Conflict("identity.group_name_taken", $"A staff group is already named {name}.");
+
+    public static Error UnknownPermission(string code) =>
+        Error.Validation("identity.unknown_permission", $"Unknown permission code '{code}'.");
+
+    public static readonly Error UnknownGroup =
+        Error.Validation("identity.unknown_group", "One or more staff groups do not exist.");
+
+    public static readonly Error AdminOnly =
+        Error.Forbidden("identity.admin_only", "Only an Admin can create, edit or deactivate an Admin.");
+
+    public static readonly Error CannotChangeSelf =
+        Error.Conflict("identity.cannot_change_self", "You cannot deactivate yourself or change your own role.");
 }

@@ -22,12 +22,64 @@ internal sealed class UserRepository(CoursesDbContext context) : IUserRepository
     public Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default) =>
         context.Users.AnyAsync(u => u.Email == email, cancellationToken);
 
-    /// <summary>SKELETON — arrives with the admin staff-management endpoints.</summary>
-    public Task<PagedResult<User>> ListAsync(
+    public Task<User?> GetWithGroupsAsync(long id, CancellationToken cancellationToken = default) =>
+        context.Users
+            .Include(u => u.Groups).ThenInclude(m => m.Group)
+            .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<StaffGroup>> ListGroupsAsync(
+        long userId,
+        CancellationToken cancellationToken = default) =>
+        await context.StaffGroups
+            .AsNoTracking()
+            .Include(g => g.Permissions)
+            .Where(g => g.Members.Any(m => m.UserId == userId))
+            .ToListAsync(cancellationToken);
+
+    public async Task<PagedResult<User>> ListAsync(
         PagedRequest request,
         string? search,
-        CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException("UserRepository.ListAsync — admin user list.");
+        bool? isActive,
+        long? groupId,
+        CancellationToken cancellationToken = default)
+    {
+        var query = context.Users.AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var pattern = LikePattern.Contains(search);
+            query = query.Where(u =>
+                EF.Functions.ILike(u.DisplayName, pattern, LikePattern.EscapeCharacter)
+                || EF.Functions.ILike(u.Email, pattern, LikePattern.EscapeCharacter));
+        }
+
+        if (isActive is { } active)
+        {
+            query = query.Where(u => u.IsActive == active);
+        }
+
+        if (groupId is { } group)
+        {
+            query = query.Where(u => u.Groups.Any(m => m.GroupId == group));
+        }
+
+        var total = await query.CountAsync(cancellationToken);
+
+        if (total == 0)
+        {
+            return PagedResult<User>.Empty(request.Page, request.PageSize);
+        }
+
+        var items = await query
+            .Include(u => u.Groups).ThenInclude(m => m.Group)
+            .OrderByDescending(u => u.CreatedAt)
+            .ThenByDescending(u => u.Id)
+            .Skip(request.Skip)
+            .Take(request.PageSize)
+            .ToListAsync(cancellationToken);
+
+        return PagedResult<User>.Create(items, request.Page, request.PageSize, total);
+    }
 
     public void Add(User user) => context.Users.Add(user);
 }

@@ -227,6 +227,8 @@ internal sealed class FakeEnrollmentService(FakeWorld world) : IEnrollmentServic
 
     public Task<Result<CourseAccessResponse>> GetStaffCourseAccessAsync(string courseSlug, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
+    public Task<Result<CourseAccessResponse>> GetNoCourseAccessAsync(string courseSlug, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
     public Task<Result<CourseAccessResponse>> GetCourseAccessAsync(string courseSlug, long customerId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
     public Task<Result<CourseQuoteResponse>> QuoteCourseAsync(long courseId, long customerId, CancellationToken cancellationToken = default) =>

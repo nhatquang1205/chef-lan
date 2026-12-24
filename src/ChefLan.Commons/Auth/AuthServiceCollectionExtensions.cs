@@ -43,7 +43,9 @@ public static class AuthServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddChefLanAuthorization(this IServiceCollection services)
     {
-        services
+        services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+
+        var builder = services
             .AddAuthorizationBuilder()
             .AddPolicy(ChefLanPolicies.AdminOnly, p => p
                 .AddAuthenticationSchemes(ChefLanAuthSchemes.Internal)
@@ -63,6 +65,16 @@ public static class AuthServiceCollectionExtensions
                 .AddAuthenticationSchemes(ChefLanAuthSchemes.Customer)
                 .RequireAuthenticatedUser()
                 .RequireClaim(ChefLanClaimTypes.ActorType, TokenActorType.Customer));
+
+        // One policy per permission, named by its code.
+        foreach (var permission in Permissions.All)
+        {
+            builder.AddPolicy(permission.Code, p => p
+                .AddAuthenticationSchemes(ChefLanAuthSchemes.Internal)
+                .RequireAuthenticatedUser()
+                .RequireClaim(ChefLanClaimTypes.ActorType, TokenActorType.Staff)
+                .AddRequirements(new PermissionRequirement(permission.Code)));
+        }
 
         return services;
     }

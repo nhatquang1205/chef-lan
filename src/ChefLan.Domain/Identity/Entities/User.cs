@@ -32,4 +32,6 @@ public class User : AuditableSoftDeletableEntity
     public DateTime? LockedUntil { get; set; }
 
     public ICollection<UserRefreshToken> RefreshTokens { get; set; } = [];
+
+    public ICollection<UserStaffGroup> Groups { get; set; } = [];
 }

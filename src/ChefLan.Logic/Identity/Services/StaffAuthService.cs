@@ -1,6 +1,7 @@
 using ChefLan.Commons.Auth;
 using ChefLan.Commons.Results;
 using ChefLan.Commons.Time;
+using ChefLan.Domain.Enums;
 using ChefLan.Domain.Identity.Entities;
 using ChefLan.Logic.Abstractions;
 using ChefLan.Logic.Identity.Contracts;
@@ -60,7 +61,7 @@ internal sealed class StaffAuthService(
         user.LockedUntil = null;
         user.LastLoginAt = now;
 
-        var response = IssuePair(user, client, now);
+        var response = await IssuePairAsync(user, client, now, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return response;
@@ -105,9 +106,9 @@ internal sealed class StaffAuthService(
             return IdentityErrors.InvalidRefreshToken;
         }
 
-        var response = IssuePair(user, client, now, out var newHash);
+        var response = await IssuePairAsync(user, client, now, cancellationToken);
         token.RevokedAt = now;
-        token.ReplacedByTokenHash = newHash;
+        token.ReplacedByTokenHash = RefreshTokenGenerator.Hash(response.RefreshToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return response;
@@ -182,16 +183,29 @@ internal sealed class StaffAuthService(
             return IdentityErrors.UserNotFound(userId);
         }
 
-        return user.IsActive ? user.ToResponse() : IdentityErrors.AccountInactive;
+        return user.IsActive
+            ? user.ToResponse(await PermissionsOfAsync(user, cancellationToken))
+            : IdentityErrors.AccountInactive;
     }
 
-    private StaffAuthResponse IssuePair(User user, ClientInfo client, DateTime now) =>
-        IssuePair(user, client, now, out _);
+    private async Task<IReadOnlyList<string>> PermissionsOfAsync(User user, CancellationToken cancellationToken) =>
+        EffectivePermissions.Of(user.Role, await users.ListGroupsAsync(user.Id, cancellationToken));
 
-    private StaffAuthResponse IssuePair(User user, ClientInfo client, DateTime now, out string tokenHash)
+    private async Task<StaffAuthResponse> IssuePairAsync(
+        User user,
+        ClientInfo client,
+        DateTime now,
+        CancellationToken cancellationToken)
     {
+        var permissions = await PermissionsOfAsync(user, cancellationToken);
+
+        // An Admin token carries no "perm" claims: the role is enough.
         var access = jwt.CreateStaffToken(new StaffTokenData(
-            user.Id, user.Email, user.DisplayName, user.Role.ToString()));
+            user.Id,
+            user.Email,
+            user.DisplayName,
+            user.Role.ToString(),
+            user.Role == UserRole.Admin ? [] : permissions));
         var (raw, hash) = RefreshTokenGenerator.Create();
 
         refreshTokens.Add(new UserRefreshToken
@@ -204,7 +218,6 @@ internal sealed class StaffAuthService(
             UserAgent = client.SafeUserAgent,
         });
 
-        tokenHash = hash;
-        return new StaffAuthResponse(access.Value, access.ExpiresAt, raw, user.ToResponse());
+        return new StaffAuthResponse(access.Value, access.ExpiresAt, raw, user.ToResponse(permissions));
     }
 }

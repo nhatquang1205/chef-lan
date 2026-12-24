@@ -17,7 +17,7 @@ namespace ChefLan.Courses.API.Controllers.Admin;
 /// </summary>
 [ApiController]
 [Route("api/v1/admins/uploads")]
-[Authorize(Policy = ChefLanPolicies.StaffOrAdmin)]
+[Authorize(Policy = Permissions.CoursesManage)]
 [Produces("application/json")]
 public sealed class AdminUploadsController(IMediaUploadService uploads) : ControllerBase
 {

@@ -10,7 +10,7 @@ namespace ChefLan.Courses.API.Controllers.Admin;
 
 [ApiController]
 [Route("api/v1/admins/courses/{courseId:long}")]
-[Authorize(Policy = ChefLanPolicies.StaffOrAdmin)]
+[Authorize(Policy = Permissions.CoursesManage)]
 [Produces("application/json")]
 public sealed class AdminCourseIncludesController(ICourseIncludeService includes) : ControllerBase
 {

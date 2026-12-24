@@ -14,7 +14,7 @@ namespace ChefLan.Courses.API.Controllers.Admin;
 /// </summary>
 [ApiController]
 [Route("api/v1/admins")]
-[Authorize(Policy = ChefLanPolicies.StaffOrAdmin)]
+[Authorize(Policy = Permissions.CoursesManage)]
 [Produces("application/json")]
 public sealed class AdminLessonVideosController(ILessonVideoService videos) : ControllerBase
 {

@@ -10,7 +10,7 @@ namespace ChefLan.Courses.API.Controllers.Admin;
 
 [ApiController]
 [Route("api/v1/admins/customers")]
-[Authorize(Policy = ChefLanPolicies.StaffOrAdmin)]
+[Authorize(Policy = Permissions.CustomersManage)]
 [Produces("application/json")]
 public sealed class AdminCustomersController(ICustomerAdminService customers, ICurrentUser currentUser) : ControllerBase
 {

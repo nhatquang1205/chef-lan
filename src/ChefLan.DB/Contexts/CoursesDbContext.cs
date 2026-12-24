@@ -16,6 +16,14 @@ public sealed class CoursesDbContext(DbContextOptions<CoursesDbContext> options)
 
     public DbSet<UserRefreshToken> UserRefreshTokens => Set<UserRefreshToken>();
 
+    public DbSet<Permission> Permissions => Set<Permission>();
+
+    public DbSet<StaffGroup> StaffGroups => Set<StaffGroup>();
+
+    public DbSet<StaffGroupPermission> StaffGroupPermissions => Set<StaffGroupPermission>();
+
+    public DbSet<UserStaffGroup> UserStaffGroups => Set<UserStaffGroup>();
+
     // customers
     public DbSet<Customer> Customers => Set<Customer>();
 

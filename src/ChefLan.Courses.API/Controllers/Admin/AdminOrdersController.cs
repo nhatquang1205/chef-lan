@@ -16,7 +16,7 @@ namespace ChefLan.Courses.API.Controllers.Admin;
 /// </summary>
 [ApiController]
 [Route("api/v1/admins")]
-[Authorize(Policy = ChefLanPolicies.StaffOrAdmin)]
+[Authorize(Policy = Permissions.OrdersManage)]
 [Produces("application/json")]
 public sealed class AdminOrdersController(IOrderService orders, IPaymentService payments, ICurrentUser currentUser) : ControllerBase
 {

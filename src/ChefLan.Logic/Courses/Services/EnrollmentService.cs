@@ -281,6 +281,25 @@ internal sealed class EnrollmentService(
         };
     }
 
+    public async Task<Result<CourseAccessResponse>> GetNoCourseAccessAsync(
+        string courseSlug,
+        CancellationToken cancellationToken = default)
+    {
+        var courseId = await courses.GetPublishedIdBySlugAsync(courseSlug, cancellationToken);
+
+        if (courseId is null)
+        {
+            return CourseErrors.NotFound(courseSlug);
+        }
+
+        var included = await includes.ListPublishedIncludedWithLessonsAsync(courseId.Value, cancellationToken);
+
+        return new CourseAccessResponse(false, [])
+        {
+            IncludedCourses = included.Select(c => new IncludedCourseAccessResponse(c.Slug, false, [])).ToList(),
+        };
+    }
+
     public async Task<Result<CourseAccessResponse>> GetCourseAccessAsync(
         string courseSlug,
         long customerId,

@@ -15,7 +15,7 @@ namespace ChefLan.Courses.API.Controllers.Admin;
 
 [ApiController]
 [Route("api/v1/admins/courses")]
-[Authorize(Policy = ChefLanPolicies.StaffOrAdmin)]
+[Authorize(Policy = Permissions.CoursesManage)]
 [Produces("application/json")]
 public sealed class AdminCoursesController(
     ICourseService courses,

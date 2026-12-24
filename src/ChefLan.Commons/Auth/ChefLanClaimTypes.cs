@@ -16,4 +16,7 @@ public static class ChefLanClaimTypes
 
     /// <summary>ActorType: "Staff" or "Customer". Required by every authorization policy.</summary>
     public const string ActorType = "act";
+
+    /// <summary>One claim per permission code on a Staff-role token. An Admin token has none.</summary>
+    public const string Permission = "perm";
 }

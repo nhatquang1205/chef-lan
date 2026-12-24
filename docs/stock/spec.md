@@ -48,7 +48,7 @@ variance = counted - expected
 whenever the approver entered one. Everything above is stored per shift and product when the shift is closed, so a
 report never recomputes history from changed products.
 
-## Permission catalog (proposal; codes never change once shipped)
+## Permission catalog (codes never change once shipped)
 
 | Code | Grants |
 |---|---|
@@ -66,7 +66,7 @@ report never recomputes history from changed products.
 
 | # | Repo | Plan | Status |
 |---|---|---|---|
-| 1 | chef-lan | [Staff permissions and staff management](plans/01-staff-permissions.md) | todo |
+| 1 | chef-lan | [Staff permissions and staff management](plans/01-staff-permissions.md) | done |
 | 2 | chef-lan | [Admin BFF](plans/02-admin-bff.md) (`ChefLan.Admin.Bff`, YARP, cookie session) | todo (after 1) |
 | 3 | chef-lan | Stock API foundation: project, `StockDbContext`, products, categories, shifts | to be written after 1 |
 | 4 | chef-lan | Stock workflow: batches and approval, shift close, handover, ledger, reports | to be written after 3 |
