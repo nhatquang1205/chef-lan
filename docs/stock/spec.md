@@ -68,10 +68,10 @@ report never recomputes history from changed products.
 |---|---|---|---|
 | 1 | chef-lan | [Staff permissions and staff management](plans/01-staff-permissions.md) | done |
 | 2 | chef-lan | [Admin BFF](plans/02-admin-bff.md) (`ChefLan.Admin.Bff`, YARP, cookie session) | done |
-| 3 | chef-lan | Stock API foundation: project, `StockDbContext`, products, categories, shifts | to be written after 1 |
+| 3 | chef-lan | [Stock API foundation](plans/03-stock-api-foundation.md): project, `StockDbContext`, products, categories, shifts | todo |
 | 4 | chef-lan | Stock workflow: batches and approval, shift close, handover, ledger, reports | to be written after 3 |
 | 5 | chef-lan | Deploy: two new containers, nginx `admin.bonbocon.com/api` -> BFF, CI | to be written after 2 and 3 |
-| 6 | chef-lan-admin | Login through the BFF, menu and routes by permission | after 1 and 2 |
+| 6 | chef-lan-admin | [Admin plan 24](../../../chef-lan-admin/docs/plans/24-bff-login-permissions.md): login through the BFF, menu and routes by permission | todo (deploy with 5) |
 | 7 | chef-lan-admin | Staff and groups screens | after 1 and 6 |
 | 8 | chef-lan-admin | Stock screens (baker, seller, reports, catalog) | after 4 and 6 |
 | 9 | chef-lan-web | Staff without `courses.view_all` owns nothing (if any web change is needed) | after 1 |
