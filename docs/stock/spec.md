@@ -67,7 +67,7 @@ report never recomputes history from changed products.
 | # | Repo | Plan | Status |
 |---|---|---|---|
 | 1 | chef-lan | [Staff permissions and staff management](plans/01-staff-permissions.md) | done |
-| 2 | chef-lan | [Admin BFF](plans/02-admin-bff.md) (`ChefLan.Admin.Bff`, YARP, cookie session) | todo (after 1) |
+| 2 | chef-lan | [Admin BFF](plans/02-admin-bff.md) (`ChefLan.Admin.Bff`, YARP, cookie session) | done |
 | 3 | chef-lan | Stock API foundation: project, `StockDbContext`, products, categories, shifts | to be written after 1 |
 | 4 | chef-lan | Stock workflow: batches and approval, shift close, handover, ledger, reports | to be written after 3 |
 | 5 | chef-lan | Deploy: two new containers, nginx `admin.bonbocon.com/api` -> BFF, CI | to be written after 2 and 3 |

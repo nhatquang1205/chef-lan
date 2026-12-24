@@ -127,6 +127,7 @@ URL) is an adapter and belongs in `ChefLan.Infrastructure/Services/`.
 `ChefLan.DB` internally, because DB owns the DbContext so DB owns registering it.
 
 A future `ChefLan.Restaurants.API` references the same five inner projects.
+`ChefLan.Admin.Bff` is not part of this graph: it is a gateway that references none of them (see "Admin BFF").
 
 Rules that are easy to violate and expensive to undo:
 
@@ -237,6 +238,27 @@ does not reveal which emails exist; refresh tokens rotate, and presenting an alr
 one revokes every token for that account. Refresh tokens are SHA-256 hashed at rest and
 travel in the JSON body. A customer with no password gets a distinct 403 `not_activated` —
 a deliberate enumeration trade-off, flip it in `CustomerAuthService.LoginAsync` if unwanted.
+
+## Admin BFF
+
+`src/ChefLan.Admin.Bff` (port 5060, `dotnet run --project src/ChefLan.Admin.Bff`) is the admin app's only backend: **the
+admin app never sees a token**. Spec: `docs/stock/`, plan 2. The customer website does not use it.
+
+- **Proxy (YARP):** `/api/v1/stock/**` goes to the stock API (502 until it exists), every other `/api/v1/**` to the
+  courses API. Caller's `Authorization` and `Cookie` are removed, the session's bearer token added. 404 here:
+  `/api/v1/admins/auth/**` except `change-password`, `/api/v1/auth/**`, `/api/v1/payments/**`, and any path that still
+  holds `%` or `\` after decoding (it would be decoded again upstream and dodge the block).
+- **Own endpoints:** `/api/bff/{login,logout,me,health}`.
+- **Cookie:** `__Host-cheflan-admin` (`cheflan-admin` in Development), httpOnly, SameSite=Strict, holds both tokens,
+  encrypted with Data Protection keys in `Bff:DataProtectionKeysPath` (persist it, or a redeploy signs everyone out).
+  It expires with the refresh token: `Bff:SessionLifetimeHours` must equal the API's `Jwt:Internal:RefreshTokenDays`.
+- **CSRF:** anything but GET/HEAD under `/api` needs an `Origin` listed in `Bff:AllowedOrigins`.
+- **Refresh (`TokenRefresher`):** one upstream refresh per old token, remembered 2 minutes (longer while the request
+  that did it is still running, or a long upload would log the user out). Never cancel a refresh with the request, and
+  never write the cookie before the response starts. **In memory: run exactly one BFF instance.** Ended sessions
+  (logout, password change) are also in memory: after a restart a copied cookie works until its access token expires.
+- **Behind a proxy:** the BFF needs `ForwardedHeaders:KnownProxies` (nginx), and the courses API must list the BFF's
+  address too, or all staff share one rate-limit bucket.
 
 ## Customers without credentials, and why enrollments point at them
 

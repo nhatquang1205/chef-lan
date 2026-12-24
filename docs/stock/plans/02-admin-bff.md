@@ -113,3 +113,36 @@ in an encrypted httpOnly cookie, and forwards every call with the bearer token a
 - Implementation notes added here.
 
 ## Implementation notes
+
+Files: `src/ChefLan.Admin.Bff/` (new), `tests/ChefLan.Admin.Bff.Tests/` (new), `ChefLan.slnx`,
+`Directory.Packages.props` (Yarp 2.3.0, Mvc.Testing 10.0.12), `CLAUDE.md`, `../spec.md`. No migration; no change to the
+courses API.
+
+Differences from the plan:
+- `Bff:SessionLifetimeHours` (24) added: the API does not return the refresh token's expiry.
+- `ForwardedHeaders:KnownProxies` added: without it the APIs would see nginx's address, not the visitor's.
+- The rotation memory is 2 minutes **after the refreshing request ends**, not after the refresh. The new cookie travels
+  with the response, so during a long upload other requests still send the old one; after 2 minutes that would revoke
+  every session. For the same reason the cookie is written as the response starts, and skipped if it is stale by then.
+- Ended sessions are remembered in memory, so a copy of the cookie is refused after logout or password change (needed
+  for "old cookie gets 401"; a stateless cookie would work until the access token expired). Lost on restart.
+- A set taken from that memory is reused until it expires (not until the skew), or access tokens no longer than the skew
+  would cause one refresh per waiter.
+- A refresh that fails for another reason (API down, 429) keeps the session: the old access token is used while valid,
+  then 502 (or 429) `bff.upstream_unavailable`.
+- Also 404: everything else under `/api/v1/admins/auth/`, and paths still holding `%`, `\`, `//` or dot segments.
+- `TimeProvider` instead of `IClock`: the BFF references no other project.
+
+Verified: Release build with `-warnaserror -p:NuGetAudit=false` 0 warnings; 126 logic tests and 40 BFF tests pass. Real
+run against the local courses API (1-minute access tokens): every "Done when" item, including one refresh for ten
+parallel calls and no revocation; session survived a BFF restart; change password cleared the cookie. Production-mode
+BFF with a fake upstream: `__Host-` cookie, visitor IP forwarded, 400 MB upload with about 6 MB more memory.
+
+Not verified: a browser; an upload through to Bunny; nginx in front (plan 5).
+
+**NuGet audit:** `dotnet build -warnaserror` without that flag fails at HEAD too (NU1903, `Microsoft.Bcl.Cryptography`
+10.0.2 via `JwtBearer`), so CI would fail. Not fixed here.
+
+For plan 5: one BFF instance; volume for `/keys` (they are stored unencrypted); BFF `ForwardedHeaders__KnownProxies__0`
+= nginx's gateway; add the BFF's address to the API's `ForwardedHeaders__KnownProxies`; nginx needs the upload location
+(`proxy_request_buffering off`, 8g) on the admin host too; Dozzle only watches `cheflan-api`.
