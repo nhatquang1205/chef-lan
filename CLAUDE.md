@@ -19,6 +19,12 @@ most decisions below.
 rules, plus one numbered file per plan under `plans/`. Keep them current as work lands;
 `spec.md` carries the plan index and status table.
 
+**Workflow:** the main session writes the plan and confirms its decisions with the user, then hands it to an
+implementer subagent in `.claude/agents/` (Sonnet): `be-implementer` (this repo), `fe-implementer` (`../chef-lan-web`),
+`fe-admin-implementer` (`../chef-lan-admin`). They code, verify, fill the plan's "Implementation notes" and never
+commit or push; the main session reviews the diff, verifies, and commits. Admin and web plans can run in parallel once
+the backend contract is in.
+
 ## Commands
 
 `make help` lists every target. The important ones:
