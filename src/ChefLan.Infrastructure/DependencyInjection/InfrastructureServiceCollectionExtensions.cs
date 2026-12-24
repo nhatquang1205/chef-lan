@@ -1,3 +1,4 @@
+using ChefLan.DB.Contexts;
 using ChefLan.DB.DependencyInjection;
 using ChefLan.Infrastructure.Repositories;
 using ChefLan.Infrastructure.Repositories.Courses;
@@ -47,7 +48,7 @@ public static class InfrastructureServiceCollectionExtensions
 
     private static void AddRepositories(this IServiceCollection services)
     {
-        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IUnitOfWork, UnitOfWork<CoursesDbContext>>();
 
         // identity (staff)
         services.AddScoped<IUserRepository, UserRepository>();

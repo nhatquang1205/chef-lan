@@ -7,6 +7,7 @@
     <Project Path="src/ChefLan.Domain/ChefLan.Domain.csproj" />
     <Project Path="src/ChefLan.Infrastructure/ChefLan.Infrastructure.csproj" />
     <Project Path="src/ChefLan.Logic/ChefLan.Logic.csproj" />
+    <Project Path="src/ChefLan.Stock.API/ChefLan.Stock.API.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ChefLan.Admin.Bff.Tests/ChefLan.Admin.Bff.Tests.csproj" />

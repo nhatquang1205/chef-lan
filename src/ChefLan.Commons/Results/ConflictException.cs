@@ -1,7 +1,7 @@
-namespace ChefLan.Logic.Abstractions;
+namespace ChefLan.Commons.Results;
 
 /// <summary>
-/// Thrown by <see cref="IUnitOfWork"/> when a save loses a race — a stale row version or a
+/// Thrown by the unit of work when a save loses a race — a stale row version or a
 /// unique index hit by a concurrent insert. The API answers 409. Expected business
 /// conflicts travel as a Result; this exists only for races the database arbitrates.
 /// </summary>

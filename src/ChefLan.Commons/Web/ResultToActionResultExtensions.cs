@@ -1,7 +1,8 @@
 using ChefLan.Commons.Results;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-namespace ChefLan.Courses.API.Infrastructure;
+namespace ChefLan.Commons.Web;
 
 /// <summary>
 /// The single place an application-layer <see cref="Error"/> becomes an HTTP status code.

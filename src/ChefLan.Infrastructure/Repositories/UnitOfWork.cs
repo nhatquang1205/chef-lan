@@ -1,12 +1,12 @@
 using ChefLan.Commons.Results;
-using ChefLan.DB.Contexts;
 using ChefLan.Logic.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace ChefLan.Infrastructure.Repositories;
 
-internal sealed class UnitOfWork(CoursesDbContext context) : IUnitOfWork
+internal sealed class UnitOfWork<TContext>(TContext context) : IUnitOfWork
+    where TContext : DbContext
 {
     private const string UniqueViolation = "23505";
 

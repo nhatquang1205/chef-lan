@@ -150,3 +150,41 @@ the shifts of a day. This plan builds the empty API and that catalog. See [../sp
 - Implementation notes added here.
 
 ## Implementation notes
+
+**Built as planned.** Migration `StockInitial` (`Migrations/Stock/`): additive only (new schema `stock`), so it is
+backwards-compatible. The courses context has no pending model changes.
+
+**Differences and additions**
+
+- `ConflictException` moved from `ChefLan.Logic/Abstractions` to `ChefLan.Commons/Results`: the moved
+  `GlobalExceptionHandler` catches it and Commons may not reference Logic.
+- Commons also got the `Microsoft.AspNetCore.OpenApi` package, needed for the OpenAPI setup. `AddChefLanOpenApi` now takes
+  title, description and bearer schemes; the Courses API passes the same texts as before.
+- `CoursesDbContext` now excludes the `Configurations.Stock` namespace from its assembly scan.
+- Field formats (code pattern, lengths, price, shelf life, `HH:mm`, end after start) are FluentValidation validators
+  (400 `ValidationProblemDetails`, no `code`), as elsewhere. Services hold the rules that need data, plus code
+  normalisation and generation. End before start therefore has no `stock.*` code.
+- Choices the plan did not state: not-found codes `stock.category_not_found`, `stock.product_not_found`,
+  `stock.shift_not_found`; category and shift names 1-200 like product names, `sortOrder` >= 0; category and shift
+  name uniqueness is case-sensitive, as the partial indexes are.
+- Catalog ordering is `Logic/Stock/Queries/ProductQueryExtensions.InCatalogOrder` (business ordering lives in Logic).
+
+**Verified** (2026-12-24, local database)
+
+- `dotnet build ChefLan.slnx -c Release -warnaserror`: 0 warnings. Tests: 154 logic, 40 BFF, all pass.
+- `make stock-migrate` applied, `make migrate` had nothing pending; the `make stock-script` output touches only `stock`
+  and runs a second time without error.
+- Courses API before and after: OpenAPI document and health, 401, list, FluentValidation 400, model-binding 400, rule 404
+  and unknown route responses identical.
+- Through the BFF: the whole list under "Done when", plus delete-then-reuse of a code and names, LIKE metacharacters in
+  `q`, and parallel creates (both 409 paths). Direct call without a token: 401. The stock API starts with an empty
+  customer signing key. Test accounts and stock rows were removed and the code sequence restarted.
+
+**Not verified / left open**
+
+- Nothing was run against a deployed environment; Docker image, compose, nginx and the stock SQL in CI are plan 5.
+- Shift overlap is checked in the service only: two simultaneous requests with different names could both be saved.
+  Likewise a category deleted in the same instant a product is put in it. Both need two admins acting at once.
+
+**For plan 4**: deleted products and shifts are hidden by query filters, so history rows must snapshot the name they
+need, or read with `IgnoreQueryFilters`.

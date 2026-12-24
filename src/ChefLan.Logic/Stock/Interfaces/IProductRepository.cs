@@ -1,0 +1,22 @@
+using ChefLan.Domain.Stock.Entities;
+
+namespace ChefLan.Logic.Stock.Interfaces;
+
+public interface IProductRepository
+{
+    /// <summary>In catalog order, with the category loaded. <paramref name="search"/> matches name or code.</summary>
+    Task<IReadOnlyList<Product>> ListAsync(string? search, long? categoryId, CancellationToken cancellationToken = default);
+
+    /// <summary>With the category loaded.</summary>
+    Task<Product?> GetByIdAsync(long id, CancellationToken cancellationToken = default);
+
+    Task<bool> CodeExistsAsync(string code, long? exceptId, CancellationToken cancellationToken = default);
+
+    Task<long> NextCodeNumberAsync(CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<string>> GetUnitsAsync(CancellationToken cancellationToken = default);
+
+    void Add(Product product);
+
+    void Remove(Product product);
+}

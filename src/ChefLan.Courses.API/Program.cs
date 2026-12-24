@@ -1,5 +1,6 @@
 using ChefLan.Commons.Auth;
 using ChefLan.Commons.DependencyInjection;
+using ChefLan.Commons.Web;
 using ChefLan.Courses.API.Infrastructure;
 using ChefLan.DB.DependencyInjection;
 using ChefLan.Infrastructure.DependencyInjection;
@@ -70,7 +71,12 @@ builder.Services
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddChefLanOpenApi();
+// Both bearer schemes, so the API explorer can hold a staff token and a customer token at the same time.
+builder.Services.AddChefLanOpenApi(
+    "ChefLan Courses API",
+    "Online cooking courses. Two separate auth flows: Internal (staff, /api/v1/admin/**) and Customer (buyers, everything else).",
+    OpenApiBearer.Staff,
+    OpenApiBearer.Customer);
 builder.Services.AddChefLanRateLimiting(builder.Configuration);
 
 // Browsers may call the API only from the configured web origins. No credentials: refresh

@@ -14,6 +14,7 @@ refresh, logout, `me`, rate limiting) and **content CRUD** (categories, courses,
 lesson videos, publish) are done and verified — see `docs/auth/` and `docs/course-content/`.
 Staff have function permissions through groups,
 with staff management endpoints (`docs/stock/`, plan 1).
+The stock API (`ChefLan.Stock.API`) has its product, category and shift catalog (plan 3); the stock workflow is plan 4.
 Next: enrollments and the customer learning endpoints. The docs carry the reasoning behind
 most decisions below.
 
@@ -40,7 +41,12 @@ make migration NAME=AddPayments      # create a migration
 make migration-remove                # drop the last unapplied migration
 make script                          # idempotent SQL artifact for production deploys
 make psql                            # psql shell on the local database
-make reset                           # drop + recreate local DB (destroys local data)
+make reset                           # drop + recreate local DB (destroys local data), both contexts
+make stock-migration NAME=AddBatches # the same four for StockDbContext (startup project ChefLan.Stock.API)
+make stock-migrate
+make stock-migration-remove
+make stock-script                    # artifacts/cheflan-stock.sql
+dotnet run --project src/ChefLan.Stock.API   # stock API, port 5061 (shares the Courses API's user-secrets)
 ```
 
 Always go through `make` for EF commands. A bare `dotnet ef` needs four flags
@@ -97,7 +103,7 @@ are readable by anyone who can pull the image.
 
 ## Architecture
 
-Clean Architecture, six projects, dependencies strictly inward:
+Clean Architecture, five inner projects and the hosts, dependencies strictly inward:
 
 ```
 ChefLan.Domain         -> nothing     entities + enums; NO project or package references
@@ -106,6 +112,8 @@ ChefLan.Logic          -> Domain, Commons              use cases + PORTS (interf
 ChefLan.DB             -> Domain, Commons              persistence model ONLY
 ChefLan.Infrastructure -> Domain, Commons, Logic, DB   adapters: implements the ports
 ChefLan.Courses.API    -> all of the above             controllers, composition root
+ChefLan.Stock.API      -> all of the above             stock controllers, composition root; internal only
+ChefLan.Admin.Bff      -> nothing of the above         YARP gateway for the admin app (docs/stock/)
 ```
 
 **`ChefLan.DB` vs `ChefLan.Infrastructure`** — the split is deliberate:
@@ -125,6 +133,18 @@ URL) is an adapter and belongs in `ChefLan.Infrastructure/Services/`.
 `Program.cs` calls `AddChefLanCommons()`, `AddChefLanLogic()` and
 `AddChefLanInfrastructure(...)`. The last one calls `AddCoursesDataAccess(...)` from
 `ChefLan.DB` internally, because DB owns the DbContext so DB owns registering it.
+
+`ChefLan.Stock.API` does **not** use those all-in-one entry points: it calls `AddChefLanCommons()`, `AddStockModule()`
+(deliberately not part of `AddChefLanLogic()`: the other domains need repositories the stock host does not register)
+and `AddStockInfrastructure(...)` (stock data access and repositories only; no email, storage or video). The Courses
+API registers nothing from stock. `UnitOfWork<TContext>` binds `IUnitOfWork` to each host's own context. For auth it
+calls `AddChefLanStaffAuth` (Internal scheme only, so it needs no customer signing key) plus `AddChefLanAuthorization`.
+Every stock route starts with `/api/v1/stock/` (the BFF forwards it unchanged) and every stock controller carries the
+`StockAccess` policy (Admin or any `stock.*` permission), with `stock.catalog.manage` added on catalog writes.
+
+Web plumbing both APIs share lives in `ChefLan.Commons/Web`: `GlobalExceptionHandler`, `ResultToActionResultExtensions`,
+`ValidationFilter`, `AddChefLanOpenApi` (title, description and bearer schemes per host). `ConflictException` is in
+`ChefLan.Commons/Results` for the same reason. Rate limiting and forwarded headers stay in the Courses API.
 
 A future `ChefLan.Restaurants.API` references the same five inner projects.
 `ChefLan.Admin.Bff` is not part of this graph: it is a gateway that references none of them (see "Admin BFF").
@@ -280,9 +300,14 @@ once the Facebook backlog is imported.
 
 ## Database
 
-Three schemas, all currently owned by `CoursesDbContext`: `identity` (staff),
-`customers`, `courses`. A second context (e.g. `RestaurantsDbContext`) gets its own schema
-and its own migrations history table.
+Four schemas in one database. `CoursesDbContext` owns `identity` (staff), `customers` and `courses`;
+`StockDbContext` owns `stock`, with its own history table `stock.__ef_migrations_history` and migrations in
+`Migrations/Stock/`. Each context applies only its own configurations (`CoursesDbContext` excludes the
+`Configurations.Stock` namespace: keep stock configurations there). A further context gets its own schema and history
+table the same way. Production does not apply the stock script yet (deploy plan 5).
+
+Stock catalog rows are soft-deleted and hidden by query filters, so history rows (stock ledger) must snapshot the names
+they need, or read with `IgnoreQueryFilters`.
 
 Boundary invariants — these are what make a future service split cheap:
 

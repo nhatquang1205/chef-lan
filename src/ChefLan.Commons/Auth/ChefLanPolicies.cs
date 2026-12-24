@@ -18,6 +18,9 @@ public static class ChefLanPolicies
     /// </summary>
     public const string AnyUser = "AnyUser";
 
+    /// <summary>Internal scheme, Staff actor, Admin or any stock.* permission. For reading the stock catalog.</summary>
+    public const string StockAccess = "StockAccess";
+
     /// <summary>Customer scheme, Customer actor.</summary>
     public const string CustomerOnly = "CustomerOnly";
 }

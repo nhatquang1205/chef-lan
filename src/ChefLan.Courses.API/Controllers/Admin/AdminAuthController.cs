@@ -1,4 +1,5 @@
 using ChefLan.Commons.Auth;
+using ChefLan.Commons.Web;
 using ChefLan.Courses.API.Infrastructure;
 using ChefLan.Logic.Identity.Contracts;
 using ChefLan.Logic.Identity.Interfaces;

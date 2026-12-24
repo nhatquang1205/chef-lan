@@ -62,7 +62,10 @@ public sealed class CoursesDbContext(DbContextOptions<CoursesDbContext> options)
         modelBuilder.HasPostgresExtension("citext");
 
         // Every entity is configured by its own IEntityTypeConfiguration in Configurations/.
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(CoursesDbContext).Assembly);
+        // The stock configurations live in the same assembly but belong to StockDbContext.
+        modelBuilder.ApplyConfigurationsFromAssembly(
+            typeof(CoursesDbContext).Assembly,
+            type => type.Namespace != StockDbContext.ConfigurationsNamespace);
 
         base.OnModelCreating(modelBuilder);
     }

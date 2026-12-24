@@ -1,8 +1,10 @@
-using ChefLan.Logic.Abstractions;
+using ChefLan.Commons.Results;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
-namespace ChefLan.Courses.API.Infrastructure;
+namespace ChefLan.Commons.Web;
 
 /// <summary>
 /// Last resort: anything unhandled becomes a ProblemDetails, never a stack trace on the

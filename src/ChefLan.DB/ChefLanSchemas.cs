@@ -18,5 +18,8 @@ public static class ChefLanSchemas
     /// <summary>Courses, lessons, categories, enrollments.</summary>
     public const string Courses = "courses";
 
+    /// <summary>Bakery products, shifts and the stock ledger. Owned by StockDbContext.</summary>
+    public const string Stock = "stock";
+
     public const string MigrationsHistoryTable = "__ef_migrations_history";
 }

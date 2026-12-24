@@ -1,5 +1,5 @@
 using ChefLan.Commons.Auth;
-using ChefLan.Courses.API.Infrastructure;
+using ChefLan.Commons.Web;
 using ChefLan.Logic.Courses.Contracts.Responses;
 using ChefLan.Logic.Courses.Interfaces;
 using Microsoft.AspNetCore.Authorization;

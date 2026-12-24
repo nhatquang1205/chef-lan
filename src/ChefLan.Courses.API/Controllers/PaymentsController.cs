@@ -1,4 +1,5 @@
 using System.Text;
+using ChefLan.Commons.Web;
 using ChefLan.Courses.API.Infrastructure;
 using ChefLan.Logic.Courses.Interfaces;
 using Microsoft.AspNetCore.Authorization;

@@ -1,8 +1,8 @@
 using ChefLan.Commons.Auth;
 using ChefLan.Commons.Pagination;
 using ChefLan.Commons.Results;
+using ChefLan.Commons.Web;
 using ChefLan.Courses.API.Contracts;
-using ChefLan.Courses.API.Infrastructure;
 using FluentValidation;
 using ChefLan.Domain.Enums;
 using ChefLan.Logic.Courses.Contracts.Requests;

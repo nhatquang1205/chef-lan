@@ -1,6 +1,6 @@
 using ChefLan.Commons.Auth;
 using ChefLan.Commons.Pagination;
-using ChefLan.Courses.API.Infrastructure;
+using ChefLan.Commons.Web;
 using ChefLan.Domain.Enums;
 using ChefLan.Logic.Courses.Contracts.Requests;
 using ChefLan.Logic.Courses.Contracts.Responses;

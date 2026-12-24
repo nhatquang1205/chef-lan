@@ -52,4 +52,45 @@ public static class DbServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// The stock context on the same database: same interceptors and options, its own schema and
+    /// migrations history table.
+    /// </summary>
+    public static IServiceCollection AddStockDataAccess(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        IHostEnvironment environment)
+    {
+        var connectionString = configuration.GetConnectionString(ConnectionStringName)
+            ?? throw new InvalidOperationException(
+                $"Missing ConnectionStrings:{ConnectionStringName}.");
+
+        services.AddScoped<AuditingSaveChangesInterceptor>();
+        services.AddScoped<SoftDeleteSaveChangesInterceptor>();
+
+        services.AddDbContext<StockDbContext>((serviceProvider, options) =>
+        {
+            options
+                .UseNpgsql(connectionString, npgsql =>
+                {
+                    npgsql.MigrationsHistoryTable(
+                        ChefLanSchemas.MigrationsHistoryTable,
+                        ChefLanSchemas.Stock);
+                    npgsql.EnableRetryOnFailure(3);
+                })
+                .UseSnakeCaseNamingConvention()
+                .AddInterceptors(
+                    serviceProvider.GetRequiredService<AuditingSaveChangesInterceptor>(),
+                    serviceProvider.GetRequiredService<SoftDeleteSaveChangesInterceptor>());
+
+            if (environment.IsDevelopment())
+            {
+                options.EnableSensitiveDataLogging();
+                options.EnableDetailedErrors();
+            }
+        });
+
+        return services;
+    }
 }

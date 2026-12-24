@@ -1,0 +1,21 @@
+using ChefLan.Domain.Common;
+
+namespace ChefLan.Domain.Stock.Entities;
+
+public sealed class Product : AuditableSoftDeletableEntity
+{
+    /// <summary>Unique among live products; meant to match a KiotViet product code.</summary>
+    public string Code { get; set; } = string.Empty;
+
+    public string Name { get; set; } = string.Empty;
+
+    public string Unit { get; set; } = string.Empty;
+
+    public long? CategoryId { get; set; }
+
+    public ProductCategory? Category { get; set; }
+
+    public decimal SalePriceVnd { get; set; }
+
+    public int? ShelfLifeDays { get; set; }
+}

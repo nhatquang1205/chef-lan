@@ -1,8 +1,9 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
-namespace ChefLan.Courses.API.Infrastructure;
+namespace ChefLan.Commons.Web;
 
 /// <summary>
 /// Runs the FluentValidation validator registered for each action argument and answers 400

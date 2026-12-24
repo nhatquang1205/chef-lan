@@ -20,6 +20,30 @@ public sealed class PermissionAuthorizationHandler : AuthorizationHandler<Permis
     }
 }
 
+public sealed record StockAccessRequirement : IAuthorizationRequirement;
+
+public sealed class StockAccessAuthorizationHandler : AuthorizationHandler<StockAccessRequirement>
+{
+    private const string Prefix = "stock.";
+
+    protected override Task HandleRequirementAsync(
+        AuthorizationHandlerContext context,
+        StockAccessRequirement requirement)
+    {
+        var user = context.User;
+
+        if (user.HasClaim(ChefLanClaimTypes.ActorType, TokenActorType.Staff)
+            && (user.HasClaim(ChefLanClaimTypes.Role, ChefLanRoles.Admin)
+                || user.HasClaim(c => c.Type == ChefLanClaimTypes.Permission
+                    && c.Value.StartsWith(Prefix, StringComparison.Ordinal))))
+        {
+            context.Succeed(requirement);
+        }
+
+        return Task.CompletedTask;
+    }
+}
+
 public static class PermissionClaimsExtensions
 {
     /// <summary>

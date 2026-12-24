@@ -80,6 +80,36 @@ public sealed class PermissionPolicyTests
         }
     }
 
+    [Theory]
+    [InlineData(Permissions.StockCatalogManage)]
+    [InlineData(Permissions.StockProductionWrite)]
+    [InlineData(Permissions.StockShiftOperate)]
+    [InlineData(Permissions.StockReportsRead)]
+    public async Task Any_stock_permission_grants_stock_access(string code) =>
+        Assert.True(await Allowed(Principal(TokenActorType.Staff, ChefLanRoles.Staff, code), ChefLanPolicies.StockAccess));
+
+    [Fact]
+    public async Task Stock_access_needs_a_stock_permission_or_the_admin_role()
+    {
+        Assert.True(await Allowed(Principal(TokenActorType.Staff, ChefLanRoles.Admin), ChefLanPolicies.StockAccess));
+        Assert.False(await Allowed(Principal(TokenActorType.Staff, ChefLanRoles.Staff), ChefLanPolicies.StockAccess));
+        Assert.False(await Allowed(
+            Principal(TokenActorType.Staff, ChefLanRoles.Staff, Permissions.CoursesManage), ChefLanPolicies.StockAccess));
+        Assert.False(await Allowed(
+            Principal(TokenActorType.Customer, ChefLanRoles.Admin, Permissions.StockCatalogManage),
+            ChefLanPolicies.StockAccess));
+    }
+
+    [Fact]
+    public async Task Stock_access_is_pinned_to_the_internal_scheme()
+    {
+        await using var provider = Services();
+        var policy = provider.GetRequiredService<IOptions<AuthorizationOptions>>().Value
+            .GetPolicy(ChefLanPolicies.StockAccess)!;
+
+        Assert.Equal([ChefLanAuthSchemes.Internal], policy.AuthenticationSchemes);
+    }
+
     [Fact]
     public void Current_user_permissions()
     {

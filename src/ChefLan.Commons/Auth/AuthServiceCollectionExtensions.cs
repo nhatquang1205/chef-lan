@@ -19,20 +19,38 @@ public static class AuthServiceCollectionExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
-        services.AddHttpContextAccessor();
+        services.AddChefLanStaffAuth(configuration);
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
+
+        BindScheme(services, configuration, ChefLanAuthSchemes.Customer, ChefLanAudiences.Customer);
+
+        // Overrides the default the staff registration set: here the default is Customer.
+        services
+            .AddAuthentication(ChefLanAuthSchemes.Customer)
+            .AddJwtBearer(ChefLanAuthSchemes.Customer, o =>
+                ConfigureBearer(o, configuration, ChefLanAuthSchemes.Customer, ChefLanAudiences.Customer));
+
+        return services;
+    }
+
+    /// <summary>
+    /// The Internal (staff) scheme only, as the default: for a host that never sees customers and must
+    /// not hold their signing key.
+    /// </summary>
+    public static IServiceCollection AddChefLanStaffAuth(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
 
         BindScheme(services, configuration, ChefLanAuthSchemes.Internal, ChefLanAudiences.Internal);
-        BindScheme(services, configuration, ChefLanAuthSchemes.Customer, ChefLanAudiences.Customer);
 
         services
-            .AddAuthentication(ChefLanAuthSchemes.Customer)
+            .AddAuthentication(ChefLanAuthSchemes.Internal)
             .AddJwtBearer(ChefLanAuthSchemes.Internal, o =>
-                ConfigureBearer(o, configuration, ChefLanAuthSchemes.Internal, ChefLanAudiences.Internal))
-            .AddJwtBearer(ChefLanAuthSchemes.Customer, o =>
-                ConfigureBearer(o, configuration, ChefLanAuthSchemes.Customer, ChefLanAudiences.Customer));
+                ConfigureBearer(o, configuration, ChefLanAuthSchemes.Internal, ChefLanAudiences.Internal));
 
         return services;
     }
@@ -44,6 +62,7 @@ public static class AuthServiceCollectionExtensions
     public static IServiceCollection AddChefLanAuthorization(this IServiceCollection services)
     {
         services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+        services.AddSingleton<IAuthorizationHandler, StockAccessAuthorizationHandler>();
 
         var builder = services
             .AddAuthorizationBuilder()
@@ -64,7 +83,12 @@ public static class AuthServiceCollectionExtensions
             .AddPolicy(ChefLanPolicies.CustomerOnly, p => p
                 .AddAuthenticationSchemes(ChefLanAuthSchemes.Customer)
                 .RequireAuthenticatedUser()
-                .RequireClaim(ChefLanClaimTypes.ActorType, TokenActorType.Customer));
+                .RequireClaim(ChefLanClaimTypes.ActorType, TokenActorType.Customer))
+            .AddPolicy(ChefLanPolicies.StockAccess, p => p
+                .AddAuthenticationSchemes(ChefLanAuthSchemes.Internal)
+                .RequireAuthenticatedUser()
+                .RequireClaim(ChefLanClaimTypes.ActorType, TokenActorType.Staff)
+                .AddRequirements(new StockAccessRequirement()));
 
         // One policy per permission, named by its code.
         foreach (var permission in Permissions.All)
