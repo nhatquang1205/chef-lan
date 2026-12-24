@@ -4,7 +4,7 @@
 # The API, the admin BFF and the stock API log one Serilog compact JSON object per line (@l level, @m message, @x exception, SourceContext).
 # The template is valid JSON, so Dozzle escapes quotes and newlines in the inserted text. Actions use backticks
 # for strings because Dozzle parses the raw text as a Go template before it reads it as JSON.
-# Discord rejects content over 2000 characters: the fields below are cut to 80 + 500 + 900 characters, about 1,600 with the markup.
+# Discord rejects content over 2000 characters: the fields below are cut to 80 + 500 + 900 characters (container names are short), about 1,650 with the markup.
 dispatchers:
   - id: 1
     name: Discord
@@ -12,7 +12,7 @@ dispatchers:
     url: ${DISCORD_WEBHOOK_URL}
     template: |
       {
-        "content": "**{{ index .Log.Message `@l` }}** in `{{ printf `%.80s` .Log.Message.SourceContext }}`\n{{ printf `%.500s` (index .Log.Message `@m`) }}{{ with (index .Log.Message `@x`) }}\n```\n{{ printf `%.900s` . }}\n```{{ end }}",
+        "content": "**{{ index .Log.Message `@l` }}** on **{{ .Container.Name }}** in `{{ printf `%.80s` .Log.Message.SourceContext }}`\n{{ printf `%.500s` (index .Log.Message `@m`) }}{{ with (index .Log.Message `@x`) }}\n```\n{{ printf `%.900s` . }}\n```{{ end }}",
         "allowed_mentions": { "parse": [] }
       }
 subscriptions:
