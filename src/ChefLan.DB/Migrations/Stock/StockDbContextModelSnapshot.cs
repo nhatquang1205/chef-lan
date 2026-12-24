@@ -169,11 +169,6 @@ namespace ChefLan.DB.Migrations.Stock
                     b.HasKey("Id")
                         .HasName("pk_product_categories");
 
-                    b.HasIndex("Name")
-                        .IsUnique()
-                        .HasDatabaseName("uq_product_categories_name")
-                        .HasFilter("is_deleted = false");
-
                     b.ToTable("product_categories", "stock");
                 });
 
@@ -232,11 +227,6 @@ namespace ChefLan.DB.Migrations.Stock
 
                     b.HasKey("Id")
                         .HasName("pk_shifts");
-
-                    b.HasIndex("Name")
-                        .IsUnique()
-                        .HasDatabaseName("uq_shifts_name")
-                        .HasFilter("is_deleted = false");
 
                     b.ToTable("shifts", "stock", t =>
                         {

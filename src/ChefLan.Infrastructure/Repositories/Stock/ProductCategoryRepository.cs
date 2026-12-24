@@ -19,7 +19,7 @@ internal sealed class ProductCategoryRepository(StockDbContext context) : IProdu
         context.ProductCategories.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
     public Task<bool> NameExistsAsync(string name, long? exceptId, CancellationToken cancellationToken = default) =>
-        context.ProductCategories.AnyAsync(c => c.Name == name && c.Id != exceptId, cancellationToken);
+        context.ProductCategories.AnyAsync(c => c.Name.ToLower() == name.ToLower() && c.Id != exceptId, cancellationToken);
 
     public async Task<IReadOnlyDictionary<long, int>> CountProductsAsync(CancellationToken cancellationToken = default) =>
         await context.Products

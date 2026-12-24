@@ -20,10 +20,8 @@ public sealed class ProductCategoryConfiguration : IEntityTypeConfiguration<Prod
 
         builder.Property(c => c.IsDeleted).HasDefaultValue(false);
 
-        builder.HasIndex(c => c.Name)
-            .HasDatabaseName("uq_product_categories_name")
-            .IsUnique()
-            .HasFilter("is_deleted = false");
+        // Unique on lower(name) where not deleted (uq_product_categories_name): EF cannot express an index on an
+        // expression, so it is created in migration StockCaseInsensitiveNames. Names compare case-insensitively.
 
         builder.HasQueryFilter(c => !c.IsDeleted);
     }

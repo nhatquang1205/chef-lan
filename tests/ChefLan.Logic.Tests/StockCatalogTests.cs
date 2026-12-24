@@ -123,6 +123,14 @@ public sealed class StockCatalogTests
         Assert.Equal(StockErrors.ShiftNameTaken, (await Shifts.CreateAsync(new("Sáng", "10:00", "14:00"))).Error);
     }
 
+    [Fact]
+    public async Task Shift_names_differing_only_in_case_are_duplicates()
+    {
+        await Shifts.CreateAsync(new("Ca Sáng", "06:00", "10:00"));
+
+        Assert.Equal(StockErrors.ShiftNameTaken, (await Shifts.CreateAsync(new("CA SÁNG", "10:00", "14:00"))).Error);
+    }
+
     [Theory]
     [InlineData("06:00", "14:00", true)]
     [InlineData("14:00", "06:00", false)]

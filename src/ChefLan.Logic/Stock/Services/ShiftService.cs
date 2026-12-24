@@ -79,7 +79,7 @@ internal sealed class ShiftService(IShiftRepository shifts, IUnitOfWork unitOfWo
 
         var others = (await shifts.ListAsync(cancellationToken)).Where(s => s.Id != shift.Id).ToList();
 
-        if (others.Any(s => s.Name == name))
+        if (others.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)))
         {
             return Result.Failure(StockErrors.ShiftNameTaken);
         }
