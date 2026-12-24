@@ -495,9 +495,13 @@ collision via `GenerateUnique`.
   spools the whole file to disk first; and Bunny's video `PUT` is sent with chunked transfer
   encoding (the docs do not say whether `Content-Length` is required). If Bunny ever rejects that,
   add a `size` form field and set the content length from it.
-- **No automated tests yet.** Cross-scheme rejection (customer token on `/admins/*`, staff
-  token on `/me`, both 401), refresh-token replay and lockout were verified by hand with curl
-  against a running API. They are the security boundary and deserve Testcontainers tests.
+- **Only logic tests are automated.** `tests/ChefLan.Logic.Tests` (in-memory fakes) runs in CI and blocks the deploy.
+  Nothing tests the HTTP layer or a real Postgres: cross-scheme rejection (customer token on `/admins/*`, staff token
+  on `/me`, both 401), refresh-token replay and lockout were verified by hand with curl against a running API. They are
+  the security boundary and deserve Testcontainers tests.
+- **CI skips docs-only pushes.** Each repo's `deploy.yml` has a `paths-ignore` list (docs, `*.md`, `.claude/`, and here
+  `deploy/nginx|backup|monitoring|sql`, the uptime check): a push that touches only those builds and deploys nothing.
+  A new file the build or deploy needs must not fall under that list. Actions -> CI / Deploy -> Run workflow forces a deploy.
 - **Rate limiting is per-process and in-memory** (`auth-login` 5/min, `auth-register` 3/min,
   `auth-refresh` 20/min, by IP and by submitted email; limits in `appsettings.json` under
   `RateLimiting`). Several replicas multiply the budget. Behind a proxy, set
