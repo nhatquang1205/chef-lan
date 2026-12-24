@@ -1,11 +1,13 @@
 # Deploying the API to the VPS
 
-GitHub Actions builds the image, pushes it to GHCR, then copies the compose file, the deploy script
-and the generated schema SQL to the VPS and runs it. The VPS never needs this repo or the .NET SDK.
+GitHub Actions builds three images (courses API, admin BFF, stock API), pushes them to GHCR, then copies the compose file, the
+deploy script and the two generated schema SQL files to the VPS and runs it. The VPS never needs this repo or the .NET SDK.
 Design and reasoning: `docs/deploy-api/`.
 
 ```
-https://api.bonbocon.com -> nginx -> 127.0.0.1:5100 -> cheflan-api (container) -> postgres (container)
+https://api.bonbocon.com       -> nginx -> 127.0.0.1:5100 -> cheflan-api  -> postgres (container)
+https://admin.bonbocon.com/api -> nginx -> 127.0.0.1:5101 -> cheflan-bff  -> cheflan-api, cheflan-stock (compose network)
+                                           127.0.0.1:5102 -> cheflan-stock -> postgres   (the port: deploy health check only)
 ```
 
 ## One-time setup on the VPS
@@ -77,7 +79,9 @@ Seed__AdminPassword=<a strong temporary password>
   `docker network ls` already shows an overlapping subnet, set `API_SUBNET` and `API_GATEWAY` in
   `.env` and use the matching gateway here.
 - Overridable in `.env`: `PG_HOST` (default `postgres`), `PG_NETWORK` (default `postgres_default`),
-  `DB_NAME`, `DB_USER`, `API_PORT` (5100).
+  `DB_NAME`, `DB_USER`, `API_PORT` (5100), `BFF_PORT` (5101), `STOCK_PORT` (5102), `BFF_IP` (172.30.10.20; change it
+  together with `API_SUBNET` and `API_GATEWAY`).
+- The stock API reads `DB_PASSWORD` and `Jwt__Internal__SigningKey` from this file through compose; it does not get the rest.
 
 ### 3. nginx
 
@@ -172,8 +176,9 @@ Then, from a second terminal, `ssh nina` must still work, and the sites, Dozzle 
 
 Environment `production` with secrets `SSH_PRIVATE_KEY`, `VPS_HOST`, `VPS_USER` (and `VPS_PORT` if
 not 22) - **per repository**, so add them to this repo too. After the first push to `main` builds the
-image, make the package public once (GitHub -> your profile -> Packages -> `chef-lan-api` -> Package
-settings -> Change visibility). The image holds no secrets, and then the VPS pulls it without a login.
+images, make each package public once (GitHub -> your profile -> Packages -> `chef-lan-api`, `chef-lan-bff`,
+`chef-lan-stock` -> Package settings -> Change visibility). The images hold no secrets, and then the VPS pulls them
+without a login.
 
 ## Storage setup (for uploads)
 
@@ -231,10 +236,55 @@ upload answers 503. Everything else keeps working.
 
 | | |
 |---|---|
-| Logs | Dozzle (see Monitoring), or `docker compose -f ~/chef-lan/docker-compose.prod.yml logs -f api` |
+| Logs | Dozzle (see Monitoring), or `docker compose -f ~/chef-lan/docker-compose.prod.yml logs -f api` (or `bff`, `stock-api`) |
 | Roll back | `cd ~/chef-lan && IMAGE_TAG=$(cat .last-good-tag) bash deploy-api.sh` (database changes are forward-only: keep migrations backwards-compatible for one release) |
-| Old images | every successful deploy removes API images except the new one and the previous one |
+| Old images | every successful deploy removes this stack's images except the new one and the previous one |
 | Backup | nightly 03:00, encrypted `pg_dump` of `cheflan` to a private B2 bucket, a Discord line each morning (see Backup) |
+
+## Stock module and admin BFF: first deploy
+
+One-time, in this order. Design: `docs/stock/plans/05-deploy.md`.
+
+1. On the VPS, check that the ports are free and that the staff key is in `.env` under exactly this name (the second command
+   prints a count, which must be `1`, not the key):
+
+   ```bash
+   ss -ltnp | grep -E ':510[12]'                                  # no output
+   grep -c '^Jwt__Internal__SigningKey=' ~/chef-lan/.env          # 1
+   ```
+
+2. Push chef-lan. CI deploys three containers and applies the migrations `StaffPermissions`, `StockInitial` and
+   `StockCaseInsensitiveNames`, which only add. The old admin keeps working: it still calls `api.bonbocon.com`. Signed-in
+   staff may get 403 for up to 15 minutes, until their token refreshes with permissions.
+   - The `chef-lan-bff` and `chef-lan-stock` packages are new. If the deploy job stops at the pull with `denied` or
+     `unauthorized`, make both public (section 4 above) and re-run the failed job. Nothing has changed on the VPS by then,
+     apart from the copied files.
+3. Edit the live nginx site for `admin.bonbocon.com` (`/etc/nginx/sites-available/`): add the `location /api/` blocks from
+   `chef-lan-admin/deploy/nginx.conf`, keeping the certbot lines and the Cloudflare include first. Then
+   `sudo nginx -t && sudo systemctl reload nginx`.
+4. Check:
+
+   ```bash
+   curl -s https://admin.bonbocon.com/api/bff/me                                        # 401, bff.not_signed_in
+   curl -s -o /dev/null -w '%{http_code}\n' https://admin.bonbocon.com/api/bff/health   # 404
+   ```
+
+5. Push chef-lan-admin (plan 24). Sign in at admin.bonbocon.com.
+6. Monitoring is not deployed by CI. From your machine, copy the two changed files, then recreate Dozzle with the new filter:
+
+   ```bash
+   scp deploy/monitoring/docker-compose.yml deploy/monitoring/notifications.yml nina:chef-lan-monitoring/
+   ssh nina 'cd ~/chef-lan-monitoring && cp notifications.yml dozzle-data/notifications.yml && docker compose up -d && docker compose restart dozzle'
+   ```
+
+   Dozzle must list `cheflan-api`, `cheflan-bff` and `cheflan-stock`, and nothing else.
+7. After a day of normal use: remove `Cors__AllowedOrigins__1` from `~/chef-lan/.env` and restart the API:
+   `cd ~/chef-lan && IMAGE_TAG=$(cat .last-good-tag) bash deploy-api.sh`.
+8. Rollback of the admin only: re-deploy the previous admin release. It calls the API directly, which works as long as
+   step 7 is not done.
+
+A rollback of chef-lan to a tag from before this deploy starts only the API (there is no BFF or stock image for it); the
+newer BFF and stock containers keep running.
 
 ## Backup
 
@@ -296,7 +346,7 @@ do it once on a scratch database before relying on it.
 
 ## Monitoring
 
-Dozzle (API logs, and a Discord message for each API error) and Netdata (CPU, RAM, disk,
+Dozzle (logs of `cheflan-api`, `cheflan-bff` and `cheflan-stock`, and a Discord message for each of their errors) and Netdata (CPU, RAM, disk,
 per-container usage, nginx responses by status class). Both listen on `127.0.0.1` only. Design: `docs/monitoring/`.
 It is a separate compose project (`cheflan-monitoring`, in `~/chef-lan-monitoring`), because `deploy-api.sh` removes
 anything else in the `cheflan` project. The API needs the JSON log setting in `docker-compose.prod.yml`, so deploy the

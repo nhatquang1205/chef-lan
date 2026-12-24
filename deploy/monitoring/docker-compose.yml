@@ -1,4 +1,4 @@
-# Monitoring: Dozzle (API logs + error alerts to Discord) and Netdata (server dashboard).
+# Monitoring: Dozzle (API, BFF and stock API logs + error alerts to Discord) and Netdata (server dashboard).
 # Lives on the VPS in ~/chef-lan-monitoring next to a `.env` (never committed).
 # A separate project from the API's `cheflan`: deploy-api.sh runs `up --remove-orphans`
 # there and would delete these containers.
@@ -10,7 +10,9 @@ services:
     container_name: cheflan-dozzle
     restart: unless-stopped
     environment:
-      DOZZLE_FILTER: name=cheflan-api
+      # Comma-separated filters with the same key are OR'ed. Anchored regexes (`$$` is a literal `$` in compose):
+      # exactly these three, never cheflan-dozzle, cheflan-netdata or another cheflan-* container.
+      DOZZLE_FILTER: "name=^/?cheflan-api$$,name=^/?cheflan-bff$$,name=^/?cheflan-stock$$"
       DOZZLE_NO_ANALYTICS: "true"
       # Served at https://monitor.bonbocon.com/logs/ (nginx + basic auth); the tunnel URL is localhost:8081/logs/.
       DOZZLE_BASE: /logs

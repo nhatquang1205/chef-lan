@@ -1,5 +1,6 @@
-# Production API. Lives on the VPS in ~/chef-lan next to a `.env` (never committed).
-# The image comes from GHCR; IMAGE_TAG is set by deploy-api.sh (the git sha being deployed).
+# Production: the courses API, the admin BFF and the stock API. Lives on the VPS in ~/chef-lan next to a
+# `.env` (never committed). The images come from GHCR; IMAGE_TAG is set by deploy-api.sh (the git sha
+# being deployed, the same for all three).
 name: cheflan
 
 services:
@@ -15,6 +16,9 @@ services:
       Serilog__WriteTo__0__Args__formatter: "Serilog.Formatting.Compact.RenderedCompactJsonFormatter, Serilog.Formatting.Compact"
       # Interpolated from .env, so the password is written once.
       ConnectionStrings__ChefLanDb: "Host=${PG_HOST:-postgres};Port=5432;Database=${DB_NAME:-cheflan};Username=${DB_USER:-cheflan};Password=${DB_PASSWORD:?DB_PASSWORD is required}"
+      # The BFF is a second trusted proxy (.env holds __0, the nginx gateway). Without it every staff member
+      # behind the BFF shares one login rate-limit bucket.
+      ForwardedHeaders__KnownProxies__1: ${BFF_IP:-172.30.10.20}
     # Loopback only: nginx and chef-lan-web's server-side calls reach it here; it is never public.
     ports:
       - "127.0.0.1:${API_PORT:-5100}:8080"
@@ -27,9 +31,69 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # The admin app's only backend (nginx: admin.bonbocon.com/api). Exactly ONE instance: the coordination that
+  # refreshes a session's tokens once is in memory. No env_file: it holds no secrets.
+  bff:
+    image: ${BFF_IMAGE:-ghcr.io/nhatquang1205/chef-lan-bff}:${IMAGE_TAG:?IMAGE_TAG is required}
+    container_name: cheflan-bff
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Serilog__WriteTo__0__Args__formatter: "Serilog.Formatting.Compact.RenderedCompactJsonFormatter, Serilog.Formatting.Compact"
+      Bff__CoursesApiBaseUrl: http://api:8080
+      Bff__StockApiBaseUrl: http://stock-api:8080
+      Bff__AllowedOrigins__0: https://admin.bonbocon.com
+      # nginx reaches the container from the network gateway.
+      ForwardedHeaders__KnownProxies__0: ${API_GATEWAY:-172.30.10.1}
+    ports:
+      - "127.0.0.1:${BFF_PORT:-5101}:8080"
+    # Not on the postgres network: it needs no database, and `api` must only resolve to ours.
+    networks:
+      cheflan:
+        # Fixed, because the API trusts it by address (KnownProxies__1).
+        ipv4_address: ${BFF_IP:-172.30.10.20}
+    # The keys that encrypt the session cookie: without the volume every deploy signs everyone out.
+    volumes:
+      - cheflan-bff-keys:/keys
+    depends_on:
+      - api
+      - stock-api
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Internal: only the BFF calls it. No env_file: .env also holds the customer signing key, SePay, Bunny
+  # and SMTP secrets, none of which it needs.
+  stock-api:
+    image: ${STOCK_IMAGE:-ghcr.io/nhatquang1205/chef-lan-stock}:${IMAGE_TAG:?IMAGE_TAG is required}
+    container_name: cheflan-stock
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Serilog__WriteTo__0__Args__formatter: "Serilog.Formatting.Compact.RenderedCompactJsonFormatter, Serilog.Formatting.Compact"
+      ConnectionStrings__ChefLanDb: "Host=${PG_HOST:-postgres};Port=5432;Database=${DB_NAME:-cheflan};Username=${DB_USER:-cheflan};Password=${DB_PASSWORD:?DB_PASSWORD is required}"
+      Jwt__Internal__SigningKey: ${Jwt__Internal__SigningKey:?Jwt__Internal__SigningKey is required in .env}
+    # Loopback only, for the deploy's health check. nginx never routes to it.
+    ports:
+      - "127.0.0.1:${STOCK_PORT:-5102}:8080"
+    networks:
+      cheflan:
+      postgres:
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  cheflan-bff-keys:
+
 networks:
-  # A fixed subnet makes the gateway address known: it is the "client IP" the API sees for
-  # everything nginx forwards, and ForwardedHeaders__KnownProxies__0 must be exactly this.
+  # A fixed subnet makes two addresses known: the gateway, which is the "client IP" the API and the BFF see for
+  # everything nginx forwards (the API's ForwardedHeaders__KnownProxies__0 must be exactly this), and the BFF's.
+  # Changing API_SUBNET means changing API_GATEWAY and BFF_IP with it.
   cheflan:
     driver: bridge
     ipam:

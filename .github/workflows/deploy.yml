@@ -35,9 +35,6 @@ concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/chef-lan-api
-
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -58,10 +55,16 @@ jobs:
             --project src/ChefLan.DB/ChefLan.DB.csproj \
             --startup-project src/ChefLan.Courses.API/ChefLan.Courses.API.csproj \
             --context ChefLan.DB.Contexts.CoursesDbContext
+          dotnet dotnet-ef migrations script --idempotent --output artifacts/cheflan-stock.sql \
+            --project src/ChefLan.DB/ChefLan.DB.csproj \
+            --startup-project src/ChefLan.Stock.API/ChefLan.Stock.API.csproj \
+            --context ChefLan.DB.Contexts.StockDbContext
       - uses: actions/upload-artifact@v4
         with:
           name: schema-sql
-          path: artifacts/cheflan-courses.sql
+          path: |
+            artifacts/cheflan-courses.sql
+            artifacts/cheflan-stock.sql
 
   image:
     needs: check
@@ -69,6 +72,15 @@ jobs:
     permissions:
       contents: read
       packages: write
+    strategy:
+      matrix:
+        include:
+          - name: chef-lan-api
+            dockerfile: Dockerfile
+          - name: chef-lan-bff
+            dockerfile: src/ChefLan.Admin.Bff/Dockerfile
+          - name: chef-lan-stock
+            dockerfile: src/ChefLan.Stock.API/Dockerfile
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -82,12 +94,13 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
+          file: ${{ matrix.dockerfile }}
           push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
           tags: |
-            ${{ env.IMAGE }}:${{ github.sha }}
-            ${{ env.IMAGE }}:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:latest
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
   deploy:
     needs: [check, image]
@@ -119,7 +132,7 @@ jobs:
         run: |
           ssh -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" 'mkdir -p ~/chef-lan'
           scp -P "$VPS_PORT" deploy/docker-compose.prod.yml deploy/deploy-api.sh artifacts/cheflan-courses.sql \
-            "$VPS_USER@$VPS_HOST:chef-lan/"
+            artifacts/cheflan-stock.sql "$VPS_USER@$VPS_HOST:chef-lan/"
 
       - name: Deploy
         run: |

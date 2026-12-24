@@ -383,6 +383,14 @@ the admin `admin.bonbocon.com`; both call the API cross-origin. All hosts are be
 file, `deploy-api.sh` and the VPS setup guide; `.github/workflows/deploy.yml` builds, pushes to GHCR
 and deploys. Design: `docs/deploy-api/`. Things that bite:
 
+- **Three containers** in the compose project `cheflan`, one image each with the same git sha: `cheflan-api` (`127.0.0.1:5100`),
+  `cheflan-bff` (`5101`; nginx `admin.bonbocon.com/api` goes here) and `cheflan-stock` (`5102`, only for the deploy's health check;
+  nginx never routes to it, the BFF reaches it over the compose network). The deploy applies `cheflan-courses.sql`, then
+  `cheflan-stock.sql`, and succeeds only when all three are healthy. Runbook: `deploy/README.md`; plan `docs/stock/plans/05-deploy.md`.
+- **BFF: exactly one instance** (refresh coordination is in memory). Its cookie keys are on the `cheflan-bff-keys` volume; no
+  `env_file`, no secrets. It has a fixed address (`172.30.10.20`) that the API trusts as `ForwardedHeaders__KnownProxies__1`, or all
+  staff would share one login rate-limit bucket.
+- **Stock API gets two secrets only**, `ConnectionStrings__ChefLanDb` and `Jwt__Internal__SigningKey`: never give it the `.env`.
 - **Secrets are environment variables** from a `.env` on the VPS (`__` for `:`), never in the image.
   The two JWT keys must differ and must not be the dev ones.
 - **The first Admin** is created only when `Seed__RunOnStartup=true` (idempotent, creates nothing

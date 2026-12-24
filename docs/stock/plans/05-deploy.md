@@ -118,3 +118,87 @@ by the deploy. See [../spec.md](../spec.md).
 - Implementation notes added here, including the exact nginx blocks for the admin host.
 
 ## Implementation notes
+
+### Files
+
+- `src/ChefLan.Stock.API/Dockerfile` (new). The BFF's Dockerfile was not changed.
+- `deploy/docker-compose.prod.yml`, `deploy/deploy-api.sh`, `.github/workflows/deploy.yml`.
+- `deploy/monitoring/docker-compose.yml`, `deploy/monitoring/notifications.yml`.
+- `deploy/README.md`, `CLAUDE.md`, `docs/stock/spec.md`.
+- No code, migration or package change.
+
+### nginx blocks for `admin.bonbocon.com` (not applied: `../chef-lan-admin/deploy/nginx.conf`)
+
+Add inside the server block, after the `include snippets/cloudflare-only.conf;` line, which stays first. Also drop that
+file's TODO comment.
+
+```nginx
+    # The BFF's health endpoint is for the deploy only.
+    location = /api/bff/health {
+        return 404;
+    }
+
+    # The admin BFF: the admin's only backend, for courses and stock.
+    location /api/ {
+        proxy_pass http://127.0.0.1:5101;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        # OVERWRITE rather than append: the login rate limit goes by this address.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 6m;
+    }
+
+    # Uploads are streamed through to Bunny. `^~` makes this prefix win over `location /api/`.
+    location ^~ /api/v1/admins/uploads/ {
+        proxy_pass http://127.0.0.1:5101;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        client_max_body_size 8g;
+        proxy_request_buffering off;
+        client_body_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_read_timeout 3600s;
+    }
+```
+
+### Differences from the plan
+
+- `deploy-api.sh`, rollback to a tag from before this deploy: a plain `pull` of three services would have failed the whole
+  rollback. `bff` and `stock-api` are pulled one by one; only a `manifest unknown` answer drops that service (running
+  containers of it are left as they are), any other pull failure stops the deploy before the SQL.
+- Runbook step 6 also copies the two monitoring files to the VPS and `notifications.yml` into `dozzle-data/`, then restarts
+  Dozzle. CI does not ship them, so `docker compose up -d` alone would change nothing.
+- Runbook step 2 adds: the new GHCR packages may be private on first push (the pull then says `denied`); make them public and
+  re-run the deploy job.
+- Dozzle filter is three anchored name regexes (`^/?name$`), comma-separated.
+
+### Verified
+
+- `actionlint` (docker image `rhysd/actionlint`): clean. `bash -n` and `shellcheck` (`koalaman/shellcheck`): clean.
+- `docker compose config` with a dummy env: the stock service has only its variables, the BFF has no `env_file`,
+  `172.30.10.20`, the keys volume.
+- `docker build` of all three Dockerfiles succeeded (slow NuGet downloads inside Docker here). Stock image with only the
+  connection string and the internal key, local database: `/health` 200, products without a token 401.
+- The real `deploy-api.sh` (`SKIP_PULL=1`, renamed compose project, throwaway Postgres): both SQL files applied to an empty
+  database and again on a re-run, all three health checks 200. Through the BFF: seeded admin login, `me`, stock products and
+  staff list 200; the API recorded the visitor's forwarded address; five wrong logins from one address then 429 while another
+  address still got 401; the cookie survived recreating the BFF.
+- Dozzle v11.4.1 with the new filter listed exactly the three containers (not `cheflan-postgres`, `cheflan-pgadmin`), also
+  after the BFF was recreated. With the database stopped, the alerts for the stock and courses errors reached a local listener.
+- Script branches with stubbed `docker`/`curl`: missing images, `denied`, unhealthy BFF, all healthy. The `manifest unknown`
+  wording was checked against the local compose (2.15.1).
+- `dotnet build ChefLan.slnx -c Release -warnaserror`: 0 warnings. `dotnet test`: 155 + 40 passed. `make script` and
+  `make stock-script` run the same commands as CI.
+
+### Not verified
+
+- Nothing on the VPS or GitHub: the workflow matrix run, GHCR package visibility, the VPS's compose version, nginx.
+- The nginx blocks were not loaded into an nginx.
+- A BFF `Error` reaching Discord (no way was found to provoke one; the subscription names the container). The BFF answering
+  502 for a dead upstream on `/api/bff/*`, or YARP failing to forward, logs no `Error`, so it does not alert.
