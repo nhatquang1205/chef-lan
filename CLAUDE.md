@@ -159,6 +159,12 @@ Every stock route starts with `/api/v1/stock/` (the BFF forwards it unchanged) a
   `produced` is computed from the approved batches; the stored column is written at close.
 - `products.track_stock = false` (plan 7) refuses **new** entries (`stock.product_not_tracked`); a product already in
   the session stays countable (`StockTracking`), or stock on hand could not be closed.
+- **KiotViet product import** (plan 9, `POST /api/v1/stock/products/import[/preview]`, multipart, .xlsx of an English
+  KiotViet export, read by MiniExcel behind `ISpreadsheetReader`; rules in `KiotVietImport`, pure). Stateless: apply
+  recomputes from the file. `products.kiotviet_code` (KiotViet "Item code", set only by the import) is the match key,
+  and will be for the coming sales sync; our `code` is separate and may differ. A match gets name, category and sale
+  price only; a deleted product is created again. `product_categories.track_stock_on_import` remembers the ticks, which
+  apply to new products only.
 - Products have an optional `image_url` (plan 8), for the admin only: session lines and reports do not snapshot it.
 
 Web plumbing both APIs share lives in `ChefLan.Commons/Web`: `GlobalExceptionHandler`, `ResultToActionResultExtensions`,

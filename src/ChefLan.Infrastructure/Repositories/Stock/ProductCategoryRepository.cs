@@ -15,6 +15,9 @@ internal sealed class ProductCategoryRepository(StockDbContext context) : IProdu
             .ThenBy(c => c.Id)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<ProductCategory>> ListForUpdateAsync(CancellationToken cancellationToken = default) =>
+        await context.ProductCategories.ToListAsync(cancellationToken);
+
     public Task<ProductCategory?> GetByIdAsync(long id, CancellationToken cancellationToken = default) =>
         context.ProductCategories.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 

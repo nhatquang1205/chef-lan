@@ -193,6 +193,11 @@ namespace ChefLan.DB.Migrations.Stock
                         .HasDefaultValue(false)
                         .HasColumnName("is_deleted");
 
+                    b.Property<string>("KiotVietCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("kiotviet_code");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -239,6 +244,11 @@ namespace ChefLan.DB.Migrations.Stock
                         .IsUnique()
                         .HasDatabaseName("uq_products_code")
                         .HasFilter("is_deleted = false");
+
+                    b.HasIndex("KiotVietCode")
+                        .IsUnique()
+                        .HasDatabaseName("uq_products_kiotviet_code")
+                        .HasFilter("is_deleted = false AND kiotviet_code IS NOT NULL");
 
                     b.ToTable("products", "stock", t =>
                         {
@@ -290,6 +300,12 @@ namespace ChefLan.DB.Migrations.Stock
                         .HasColumnType("integer")
                         .HasDefaultValue(0)
                         .HasColumnName("sort_order");
+
+                    b.Property<bool>("TrackStockOnImport")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("track_stock_on_import");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamptz")

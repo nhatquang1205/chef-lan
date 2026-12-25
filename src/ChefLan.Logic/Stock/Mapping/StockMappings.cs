@@ -21,7 +21,8 @@ internal static class StockMappings
             product.SalePriceVnd,
             product.ShelfLifeDays,
             product.TrackStock,
-            product.ImageUrl);
+            product.ImageUrl,
+            product.KiotVietCode);
 
     public static ShiftResponse ToResponse(this Shift shift) =>
         new(

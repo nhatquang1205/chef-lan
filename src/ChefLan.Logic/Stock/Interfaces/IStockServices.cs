@@ -33,6 +33,17 @@ public interface IProductService
     Task<Result> DeleteAsync(long id, CancellationToken cancellationToken = default);
 }
 
+public interface IProductImportService
+{
+    /// <summary>What applying <paramref name="file"/> (a KiotViet .xlsx export) would do. Writes nothing.</summary>
+    Task<Result<ProductImportPreview>> PreviewAsync(byte[] file, CancellationToken cancellationToken = default);
+
+    Task<Result<ProductImportResult>> ApplyAsync(
+        byte[] file,
+        IReadOnlyCollection<string> trackedGroups,
+        CancellationToken cancellationToken = default);
+}
+
 public interface IShiftService
 {
     Task<IReadOnlyList<ShiftResponse>> ListAsync(CancellationToken cancellationToken = default);

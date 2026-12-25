@@ -284,6 +284,15 @@ internal sealed class FakeStock : IProductRepository, IUnitOfWork
     public Task<long> NextCodeNumberAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(++_codeNumber);
 
+    public Task<long> PeekNextCodeNumberAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(_codeNumber + 1);
+
+    public Task<IReadOnlyList<string>> ListCodesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<string>>(Items.Select(p => p.Code).ToList());
+
+    public Task<IReadOnlyList<Product>> ListWithKiotVietCodeAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Product>>(Items.Where(p => p.KiotVietCode is not null).ToList());
+
     public Task<IReadOnlyList<string>> GetUnitsAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<string>>(Items.Select(p => p.Unit).Distinct().ToList());
 
@@ -309,6 +318,9 @@ internal sealed class FakeStock : IProductRepository, IUnitOfWork
     {
         public Task<IReadOnlyList<ProductCategory>> ListAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<ProductCategory>>(stock.CategoryItems);
+
+        public Task<IReadOnlyList<ProductCategory>> ListForUpdateAsync(CancellationToken cancellationToken = default) =>
+            ListAsync(cancellationToken);
 
         public Task<ProductCategory?> GetByIdAsync(long id, CancellationToken cancellationToken = default) =>
             Task.FromResult(stock.CategoryItems.FirstOrDefault(c => c.Id == id));

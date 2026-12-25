@@ -18,6 +18,8 @@ public sealed class ProductCategoryConfiguration : IEntityTypeConfiguration<Prod
 
         builder.Property(c => c.SortOrder).HasDefaultValue(0);
 
+        builder.Property(c => c.TrackStockOnImport).HasDefaultValue(false);
+
         builder.Property(c => c.IsDeleted).HasDefaultValue(false);
 
         // Unique on lower(name) where not deleted (uq_product_categories_name): EF cannot express an index on an

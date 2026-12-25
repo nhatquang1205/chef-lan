@@ -22,6 +22,9 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         builder.Property(p => p.Code).HasMaxLength(40).IsRequired();
 
+        // Explicit name: the snake_case convention would give kiot_viet_code.
+        builder.Property(p => p.KiotVietCode).HasColumnName("kiotviet_code").HasMaxLength(40);
+
         builder.Property(p => p.Name).HasMaxLength(200).IsRequired();
 
         builder.Property(p => p.Unit).HasMaxLength(30).IsRequired();
@@ -46,6 +49,11 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             .HasDatabaseName("uq_products_code")
             .IsUnique()
             .HasFilter("is_deleted = false");
+
+        builder.HasIndex(p => p.KiotVietCode)
+            .HasDatabaseName("uq_products_kiotviet_code")
+            .IsUnique()
+            .HasFilter("is_deleted = false AND kiotviet_code IS NOT NULL");
 
         builder.HasIndex(p => p.CategoryId).HasDatabaseName("ix_products_category_id");
 

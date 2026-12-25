@@ -7,6 +7,9 @@ public sealed class Product : AuditableSoftDeletableEntity
     /// <summary>Unique among live products; meant to match a KiotViet product code.</summary>
     public string Code { get; set; } = string.Empty;
 
+    /// <summary>KiotViet's "Item code", set only by the import; unique among live products.</summary>
+    public string? KiotVietCode { get; set; }
+
     public string Name { get; set; } = string.Empty;
 
     public string Unit { get; set; } = string.Empty;

@@ -2,6 +2,7 @@ using ChefLan.DB.Contexts;
 using ChefLan.DB.DependencyInjection;
 using ChefLan.Infrastructure.Repositories;
 using ChefLan.Infrastructure.Repositories.Stock;
+using ChefLan.Infrastructure.Services.Spreadsheets;
 using ChefLan.Logic.Abstractions;
 using ChefLan.Logic.Stock.Interfaces;
 using Microsoft.Extensions.Configuration;
@@ -26,6 +27,7 @@ public static class StockInfrastructureServiceCollectionExtensions
         services.AddScoped<IShiftRepository, ShiftRepository>();
         services.AddScoped<IShiftSessionRepository, ShiftSessionRepository>();
         services.AddScoped<IBatchRepository, BatchRepository>();
+        services.AddSingleton<ISpreadsheetReader, MiniExcelSpreadsheetReader>();
 
         return services;
     }

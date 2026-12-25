@@ -23,6 +23,15 @@ public interface IProductRepository
 
     Task<long> NextCodeNumberAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>The number NextCodeNumberAsync would return, without using it up.</summary>
+    Task<long> PeekNextCodeNumberAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The codes of all live products.</summary>
+    Task<IReadOnlyList<string>> ListCodesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Live products that have a KiotViet code, tracked so the import can change them.</summary>
+    Task<IReadOnlyList<Product>> ListWithKiotVietCodeAsync(CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<string>> GetUnitsAsync(CancellationToken cancellationToken = default);
 
     void Add(Product product);

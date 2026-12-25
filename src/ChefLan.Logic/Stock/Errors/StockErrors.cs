@@ -34,6 +34,18 @@ public static class StockErrors
     public static Error CountMissing(IEnumerable<string> codes) =>
         Error.Validation("stock.count_missing", $"Count these products: {string.Join(", ", codes)}.");
 
+    public static readonly Error ImportNoFile =
+        Error.Validation("stock.import_no_file", "Attach the file as a form field named 'file'.");
+
+    public static readonly Error ImportTooLarge =
+        Error.Validation("stock.import_too_large", "The file may be at most 5 MB and 5000 rows.");
+
+    public static readonly Error ImportInvalidFile =
+        Error.Validation("stock.import_invalid_file", "The file is not a readable .xlsx workbook.");
+
+    public static Error ImportMissingColumns(IEnumerable<string> headers) =>
+        Error.Validation("stock.import_missing_columns", $"Missing columns: {string.Join(", ", headers)}.");
+
     public static readonly Error BatchNotPending =
         Error.Conflict("stock.batch_not_pending", "This batch has already been approved.");
 

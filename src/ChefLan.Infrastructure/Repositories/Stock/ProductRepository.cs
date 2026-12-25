@@ -60,6 +60,22 @@ internal sealed class ProductRepository(StockDbContext context) : IProductReposi
             .ToListAsync(cancellationToken))
             .Single();
 
+    public async Task<long> PeekNextCodeNumberAsync(CancellationToken cancellationToken = default) =>
+        (await context.Database
+            .SqlQueryRaw<long>(
+                $"SELECT CASE WHEN is_called THEN last_value + 1 ELSE last_value END AS \"Value\" FROM {ChefLanSchemas.Stock}.{StockDbContext.ProductCodeSequence}")
+            .ToListAsync(cancellationToken))
+            .Single();
+
+    public async Task<IReadOnlyList<string>> ListCodesAsync(CancellationToken cancellationToken = default) =>
+        await context.Products.Select(p => p.Code).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Product>> ListWithKiotVietCodeAsync(CancellationToken cancellationToken = default) =>
+        await context.Products
+            .Where(p => p.KiotVietCode != null)
+            .OrderBy(p => p.Code)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<string>> GetUnitsAsync(CancellationToken cancellationToken = default) =>
         await context.Products
             .Select(p => p.Unit)

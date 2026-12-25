@@ -25,4 +25,5 @@ public sealed record ProductResponse(
     decimal SalePriceVnd,
     int? ShelfLifeDays,
     bool TrackStock,
-    string? ImageUrl);
+    string? ImageUrl,
+    string? KiotVietCode);
