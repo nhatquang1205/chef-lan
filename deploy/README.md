@@ -83,7 +83,8 @@ Seed__AdminPassword=<a strong temporary password>
 - Overridable in `.env`: `PG_HOST` (default `postgres`), `PG_NETWORK` (default `postgres_default`),
   `DB_NAME`, `DB_USER`, `API_PORT` (5100), `BFF_PORT` (5101), `STOCK_PORT` (5102), `BFF_IP` (172.30.10.20; change it
   together with `API_SUBNET` and `API_GATEWAY`).
-- The stock API reads `DB_PASSWORD` and `Jwt__Internal__SigningKey` from this file through compose; it does not get the rest.
+- The stock API reads `DB_PASSWORD`, `Jwt__Internal__SigningKey` and the optional `KiotViet__*` variables (see "KiotViet sales sync")
+  from this file through compose; it does not get the rest.
 
 ### 3. nginx
 
@@ -221,6 +222,29 @@ are never delivered.
 Restart the API after editing `.env`. Without the B2 values the image upload endpoints and the
 file form of course create/update answer **503** (not configured); without the Bunny values the video
 upload answers 503. Everything else keeps working.
+
+## KiotViet sales sync (optional)
+
+The stock API can read what KiotViet FnB sold, per product, day and shift (`docs/stock/plans/10-kiotviet-sales-sync.md`).
+It uses the **internal API of KiotViet's web screen**: unofficial, so it can change without notice. When it fails, the
+rest of the stock workflow keeps working, and after 30 minutes one alert reaches Discord.
+
+1. In KiotViet, create a dedicated user that may only view invoices. Do not use the owner's account.
+2. Add to `~/chef-lan/.env` yourself (quote a password containing `$` with single quotes):
+
+   ```
+   KiotViet__Enabled=true
+   KiotViet__Retailer=<the shop name used to sign in>
+   KiotViet__BranchId=<the branch's numeric id>
+   KiotViet__UserName=<the view-only user>
+   KiotViet__Password=<its password>
+   # Optional: KiotViet__PollSeconds (default 300, at least 60), KiotViet__FingerPrintKey (any stable string)
+   ```
+
+3. Recreate the container: `cd ~/chef-lan && IMAGE_TAG=$(cat .last-good-tag) bash deploy-api.sh`.
+
+Without these variables the sync is off. Counting starts with the invoices of the day it is switched on; nothing older
+is fetched. Sales of a day are missed if the sync is down from then until more than 30 minutes past midnight.
 
 ## After the first deploy
 

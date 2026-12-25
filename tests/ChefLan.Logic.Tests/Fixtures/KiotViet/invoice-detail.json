@@ -1,0 +1,52 @@
+{
+  "Id": 900000001,
+  "OrderId": 800000001,
+  "PurchaseDate": "2026-12-25T00:06:20.977+07:00",
+  "CreatedDate": "2026-12-25T00:06:20.990+07:00",
+  "Code": "HD000001",
+  "Discount": 0.0,
+  "Status": 1,
+  "BranchId": 100001,
+  "Description": "",
+  "Total": 130000.0,
+  "TotalPayment": 130000.0,
+  "Revision": "AAAAATZ75CY=",
+  "StatusValue": "Hoàn thành",
+  "SubTotal": 130000.0,
+  "TotalQuantity": 3,
+  "CustomerName": "",
+  "Payments": [ { "Id": 700000001, "Code": "TTHD000001", "Amount": 130000.0, "Method": "Card", "InvoiceId": 900000001 } ],
+  "Returns": [],
+  "InvoiceDetails": [
+    {
+      "Id": 600000001,
+      "InvoiceId": 900000001,
+      "ProductId": 5000001,
+      "Quantity": 2,
+      "Price": 47500.0,
+      "Discount": 0.0,
+      "Note": "",
+      "SubTotal": 95000.0,
+      "ProductCode": "SP000006",
+      "ProductName": "Caprese Croissant",
+      "ProductGroup": "Croissant",
+      "IsProcessedGoods": false,
+      "Product": { "Id": 5000001, "Code": "SP000006", "Name": "Caprese Croissant", "ProductType": 1, "ConversionValue": 1, "CategoryId": 400001 }
+    },
+    {
+      "Id": 600000002,
+      "InvoiceId": 900000001,
+      "ProductId": 5000002,
+      "Quantity": 1,
+      "Price": 35000.0,
+      "Discount": 0.0,
+      "Note": "",
+      "SubTotal": 35000.0,
+      "ProductCode": "B194",
+      "ProductName": "Oat meal Cookies",
+      "ProductGroup": "Bánh ngọt",
+      "IsProcessedGoods": false,
+      "Product": { "Id": 5000002, "Code": "B194", "Name": "Oat meal Cookies", "ProductType": 2, "ConversionValue": 1, "CategoryId": 400002 }
+    }
+  ]
+}

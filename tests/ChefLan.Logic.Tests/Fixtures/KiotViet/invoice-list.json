@@ -1,0 +1,62 @@
+{
+  "data": {
+    "can_remove_multi_invoice": true,
+    "filter": {
+      "page_number": 1,
+      "page_size": 50,
+      "sort_by": "purchase_date",
+      "sort_order": "desc",
+      "branch_ids": [100001],
+      "status": [1],
+      "from_date": "2026-12-25T00:00:00",
+      "to_date": "2026-12-26T00:00:00"
+    },
+    "page_number": 1,
+    "page_size": 50,
+    "total_items": 2,
+    "total_pages": 1,
+    "items": [
+      {
+        "id": 900000002,
+        "code": "HD000002",
+        "purchase_date": "2026-12-25T15:17:22.003+07:00",
+        "entry_date": "2026-12-25T15:16:36.830+07:00",
+        "status": 1,
+        "branch_id": 100001,
+        "branch_name": "Chi nhánh trung tâm",
+        "sold_by_name": "Thu Ngân",
+        "created_by_name": "Thu Ngân",
+        "sale_channel_name": "Direct customers",
+        "table_and_room_name": "Mang về",
+        "dining_option": 3,
+        "description": "",
+        "total": 85000.0,
+        "total_payment": 85000.0,
+        "discount": 0.0,
+        "order_code": "1-191",
+        "partner_invoice_fees": []
+      },
+      {
+        "id": 900000001,
+        "code": "HD000001",
+        "purchase_date": "2026-12-25T00:06:20.977+07:00",
+        "entry_date": "2026-12-24T23:32:56.160+07:00",
+        "status": 1,
+        "branch_id": 100001,
+        "branch_name": "Chi nhánh trung tâm",
+        "sold_by_name": "Thu Ngân",
+        "created_by_name": "Thu Ngân",
+        "sale_channel_name": "Direct customers",
+        "table_and_room_name": "Bàn 1",
+        "dining_option": 2,
+        "description": "",
+        "total": 130000.0,
+        "total_payment": 130000.0,
+        "discount": 0.0,
+        "order_code": "1-161",
+        "partner_invoice_fees": []
+      }
+    ]
+  },
+  "is_success": true
+}

@@ -24,7 +24,9 @@ Admin/Staff, a screen to manage staff accounts, and a second API. The admin app 
 | Approvals | A baker enters each batch; a seller on duty **approves** it. At shift close the outgoing seller counts and hands over; the next shift's seller **approves** the handover (the last shift of the day is approved by the first shift next morning). Anyone with the seller permission can approve; the system records who did. The approver may **enter their own number** instead of agreeing: both numbers and the difference are kept, the approver's number is used |
 | Closing | A shift cannot be closed while a batch of that shift is still unapproved. A closed and approved shift is locked |
 
-## KiotViet (research, 2026-12-24; not used yet)
+## KiotViet (research, 2026-12-24)
+
+Sold quantities are now read from KiotViet FnB's internal web API, not the public API below: see [plan 10](plans/10-kiotviet-sales-sync.md).
 
 Public API (retail edition docs, https://www.kiotviet.vn/huong-dan-su-dung-public-api-retail/): OAuth2 client
 credentials at `https://id.kiotviet.vn/connect/token` (scope `PublicApi.Access`, token 24 h), calls to
@@ -76,6 +78,7 @@ recomputes history from changed products.
 | 7 | chef-lan | [Products not stock-tracked](plans/07-track-stock-flag.md) (`track_stock`) | done |
 | 8 | chef-lan | [Product image](plans/08-product-image.md) (`image_url`; image upload also for `stock.catalog.manage`) | done |
 | 9 | chef-lan | [KiotViet product import](plans/09-kiotviet-product-import.md) (.xlsx preview and apply, `kiotviet_code`) | done |
+| 10 | chef-lan | [KiotViet sales sync](plans/10-kiotviet-sales-sync.md) (polling, sold per day and per shift, no invoice content stored) | done, live check pending |
 | A24 | chef-lan-admin | [Admin plan 24](../../../chef-lan-admin/docs/plans/24-bff-login-permissions.md): login through the BFF, menu and routes by permission | done, deployed 2026-12-25 |
 | A25 | chef-lan-admin | [Admin plan 25](../../../chef-lan-admin/docs/plans/25-staff-and-groups.md): staff and groups screens | todo (after 6) |
 | A26 | chef-lan-admin | [Admin plan 26](../../../chef-lan-admin/docs/plans/26-stock-screens.md): stock screens (batches, shift, reports, catalog) | todo (after 7) |

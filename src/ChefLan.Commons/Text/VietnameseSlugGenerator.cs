@@ -46,6 +46,24 @@ public sealed class VietnameseSlugGenerator : ISlugGenerator
 
     private static readonly Dictionary<char, char> AsciiFolding = BuildFoldingMap();
 
+    /// <summary>
+    /// Lower-case without accents, everything else kept: for accent-insensitive matching in memory.
+    /// </summary>
+    public static string Fold(string input)
+    {
+        var folded = new StringBuilder(input.Length);
+
+        foreach (var c in input)
+        {
+            folded.Append(AsciiFolding.TryGetValue(c, out var replacement) ? replacement : c);
+        }
+
+        // Covers input typed as base letter + combining mark (NFD).
+        return string.Concat(SafeDecompose(folded.ToString())
+                .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark))
+            .ToLowerInvariant();
+    }
+
     public string Generate(string input, int maxLength = 160)
     {
         if (string.IsNullOrWhiteSpace(input))

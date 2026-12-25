@@ -25,6 +25,14 @@ public sealed class StockDbContext(DbContextOptions<StockDbContext> options) : D
 
     public DbSet<WasteEntry> WasteEntries => Set<WasteEntry>();
 
+    public DbSet<KiotVietCountedInvoice> KiotVietCountedInvoices => Set<KiotVietCountedInvoice>();
+
+    public DbSet<KiotVietDailySale> KiotVietDailySales => Set<KiotVietDailySale>();
+
+    public DbSet<KiotVietSessionSale> KiotVietSessionSales => Set<KiotVietSessionSale>();
+
+    public DbSet<KiotVietSyncState> KiotVietSyncStates => Set<KiotVietSyncState>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(ChefLanSchemas.Stock);

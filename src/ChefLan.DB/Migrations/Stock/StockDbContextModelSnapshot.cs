@@ -147,6 +147,140 @@ namespace ChefLan.DB.Migrations.Stock
                         });
                 });
 
+            modelBuilder.Entity("ChefLan.Domain.Stock.Entities.KiotVietCountedInvoice", b =>
+                {
+                    b.Property<long>("InvoiceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date")
+                        .HasColumnName("business_date");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<DateTime>("CountedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("counted_at");
+
+                    b.Property<DateTime>("PurchasedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("purchased_at");
+
+                    b.Property<long?>("SessionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("session_id");
+
+                    b.HasKey("InvoiceId")
+                        .HasName("pk_kiotviet_counted_invoices");
+
+                    b.HasIndex("PurchasedAt")
+                        .HasDatabaseName("ix_kiotviet_counted_invoices_purchased_at");
+
+                    b.HasIndex("SessionId")
+                        .HasDatabaseName("ix_kiotviet_counted_invoices_session_id");
+
+                    b.ToTable("kiotviet_counted_invoices", "stock");
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Stock.Entities.KiotVietDailySale", b =>
+                {
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date")
+                        .HasColumnName("business_date");
+
+                    b.Property<string>("KiotVietCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("kiotviet_code");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("product_name");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("BusinessDate", "KiotVietCode")
+                        .HasName("pk_kiotviet_daily_sales");
+
+                    b.ToTable("kiotviet_daily_sales", "stock", t =>
+                        {
+                            t.HasCheckConstraint("ck_kiotviet_daily_sales_quantity", "quantity >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Stock.Entities.KiotVietSessionSale", b =>
+                {
+                    b.Property<long>("SessionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("session_id");
+
+                    b.Property<string>("KiotVietCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("kiotviet_code");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("product_name");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.HasKey("SessionId", "KiotVietCode")
+                        .HasName("pk_kiotviet_session_sales");
+
+                    b.ToTable("kiotviet_session_sales", "stock", t =>
+                        {
+                            t.HasCheckConstraint("ck_kiotviet_session_sales_quantity", "quantity >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Stock.Entities.KiotVietSyncState", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("FailingSince")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("failing_since");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("last_error");
+
+                    b.Property<DateTime?>("LastFailureAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("last_failure_at");
+
+                    b.Property<DateTime?>("LastSuccessAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("last_success_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_kiotviet_sync_state");
+
+                    b.ToTable("kiotviet_sync_state", "stock", t =>
+                        {
+                            t.HasCheckConstraint("ck_kiotviet_sync_state_single_row", "id = 1");
+                        });
+                });
+
             modelBuilder.Entity("ChefLan.Domain.Stock.Entities.Product", b =>
                 {
                     b.Property<long>("Id")
@@ -724,6 +858,25 @@ namespace ChefLan.DB.Migrations.Stock
                         .HasConstraintName("fk_batches_shift_sessions_session_id");
 
                     b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Stock.Entities.KiotVietCountedInvoice", b =>
+                {
+                    b.HasOne("ChefLan.Domain.Stock.Entities.ShiftSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_kiotviet_counted_invoices_shift_sessions_session_id");
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Stock.Entities.KiotVietSessionSale", b =>
+                {
+                    b.HasOne("ChefLan.Domain.Stock.Entities.ShiftSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_kiotviet_session_sales_shift_sessions_session_id");
                 });
 
             modelBuilder.Entity("ChefLan.Domain.Stock.Entities.Product", b =>

@@ -138,7 +138,7 @@ URL) is an adapter and belongs in `ChefLan.Infrastructure/Services/`.
 
 `ChefLan.Stock.API` does **not** use those all-in-one entry points: it calls `AddChefLanCommons()`, `AddStockModule()`
 (deliberately not part of `AddChefLanLogic()`: the other domains need repositories the stock host does not register)
-and `AddStockInfrastructure(...)` (stock data access and repositories only; no email, storage or video). The Courses
+and `AddStockInfrastructure(...)` (stock data access, repositories, the spreadsheet reader and the KiotViet client; no email, storage or video). The Courses
 API registers nothing from stock. `UnitOfWork<TContext>` binds `IUnitOfWork` to each host's own context. For auth it
 calls `AddChefLanStaffAuth` (Internal scheme only, so it needs no customer signing key) plus `AddChefLanAuthorization`.
 Every stock route starts with `/api/v1/stock/` (the BFF forwards it unchanged) and every stock controller carries the
@@ -166,6 +166,22 @@ Every stock route starts with `/api/v1/stock/` (the BFF forwards it unchanged) a
   price only; a deleted product is created again. `product_categories.track_stock_on_import` remembers the ticks, which
   apply to new products only.
 - Products have an optional `image_url` (plan 8), for the admin only: session lines and reports do not snapshot it.
+
+**KiotViet sales sync** (`docs/stock/plans/10-kiotviet-sales-sync.md`), things that bite:
+
+- It uses KiotViet FnB's **internal web API** (the official one is for partners): it can change without notice. All
+  reading of answers is in `KiotVietParser`, all requests in `KiotVietClient`; a surprise is a recorded failure, never a
+  broken stock workflow. **2 = cancelled is assumed** until the live check.
+- Config `KiotViet__*`: `Enabled`, `Retailer`, `BranchId`, `UserName`, `Password` (optional `FingerPrintKey`,
+  `PollSeconds` >= 60; `FnbBaseUrl`/`GatewayBaseUrl` only for a local stub). Off unless enabled and the four
+  credentials are set. The token stays in memory; neither it, the password nor a response body is ever logged.
+- **No invoice content is stored:** counted invoice ids (kept 60 days), quantity per code per business day and per
+  shift session (the one running at the time of sale), and the one-row sync state. No revenue, no returns.
+- `KiotVietSyncWorker` in the stock host polls; **one instance only**. Each invoice is one transaction.
+- New sales are listed from today (yesterday too until 00:30), or from the day of the last good poll if earlier;
+  cancellations over the last 3 days. Both stop 3 days back: a longer outage, or a later cancellation, is missed.
+  An invoice edited in place (same id) is not recounted.
+- One Error (so one Discord alert) per run of failures, after 30 minutes; other failures are Warnings.
 
 Web plumbing both APIs share lives in `ChefLan.Commons/Web`: `GlobalExceptionHandler`, `ResultToActionResultExtensions`,
 `ValidationFilter`, `AddChefLanOpenApi` (title, description and bearer schemes per host). `ConflictException` is in
@@ -417,7 +433,7 @@ and deploys. Design: `docs/deploy-api/`. Things that bite:
 - **BFF: exactly one instance** (refresh coordination is in memory). Its cookie keys are on the `cheflan-bff-keys` volume; no
   `env_file`, no secrets. It has a fixed address (`172.30.10.20`) that the API trusts as `ForwardedHeaders__KnownProxies__1`, or all
   staff would share one login rate-limit bucket.
-- **Stock API gets two secrets only**, `ConnectionStrings__ChefLanDb` and `Jwt__Internal__SigningKey`: never give it the `.env`.
+- **Stock API gets two secrets only**, `ConnectionStrings__ChefLanDb` and `Jwt__Internal__SigningKey` (plus the optional `KiotViet__*`, listed one by one in the compose file): never give it the `.env`.
 - **Secrets are environment variables** from a `.env` on the VPS (`__` for `:`), never in the image.
   The two JWT keys must differ and must not be the dev ones.
 - **The first Admin** is created only when `Seed__RunOnStartup=true` (idempotent, creates nothing

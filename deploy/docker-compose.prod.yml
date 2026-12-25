@@ -75,6 +75,15 @@ services:
       Serilog__WriteTo__0__Args__formatter: "Serilog.Formatting.Compact.RenderedCompactJsonFormatter, Serilog.Formatting.Compact"
       ConnectionStrings__ChefLanDb: "Host=${PG_HOST:-postgres};Port=5432;Database=${DB_NAME:-cheflan};Username=${DB_USER:-cheflan};Password=${DB_PASSWORD:?DB_PASSWORD is required}"
       Jwt__Internal__SigningKey: ${Jwt__Internal__SigningKey:?Jwt__Internal__SigningKey is required in .env}
+      # KiotViet sales sync, all optional (deploy/README.md). The non-text ones need a default: an empty value
+      # would stop the app at startup.
+      KiotViet__Enabled: ${KiotViet__Enabled:-false}
+      KiotViet__Retailer: ${KiotViet__Retailer:-}
+      KiotViet__BranchId: ${KiotViet__BranchId:-0}
+      KiotViet__UserName: ${KiotViet__UserName:-}
+      KiotViet__Password: ${KiotViet__Password:-}
+      KiotViet__FingerPrintKey: ${KiotViet__FingerPrintKey:-}
+      KiotViet__PollSeconds: ${KiotViet__PollSeconds:-300}
     # Loopback only, for the deploy's health check. nginx never routes to it.
     ports:
       - "127.0.0.1:${STOCK_PORT:-5102}:8080"

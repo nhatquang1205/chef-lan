@@ -4,6 +4,7 @@ using ChefLan.Commons.Web;
 using ChefLan.DB.DependencyInjection;
 using ChefLan.Infrastructure.DependencyInjection;
 using ChefLan.Logic.Stock;
+using ChefLan.Stock.API.Workers;
 using System.Globalization;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.Configuration.Json;
@@ -42,6 +43,7 @@ builder.Host.UseSerilog((context, configuration) => configuration
 builder.Services.AddChefLanCommons();
 builder.Services.AddStockModule();
 builder.Services.AddStockInfrastructure(builder.Configuration, builder.Environment);
+builder.Services.AddHostedService<KiotVietSyncWorker>();
 
 // --- auth: staff tokens only, so no customer signing key is needed here ------------
 builder.Services.AddChefLanStaffAuth(builder.Configuration);

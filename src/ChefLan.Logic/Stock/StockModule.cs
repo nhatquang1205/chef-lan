@@ -20,6 +20,9 @@ public static class StockModule
         services.AddScoped<IBatchService, BatchService>();
         services.AddScoped<IShiftSessionService, ShiftSessionService>();
         services.AddScoped<IStockReportService, StockReportService>();
+        services.AddScoped<IKiotVietSalesService, KiotVietSalesService>();
+        services.AddScoped<IKiotVietSalesSync, KiotVietSalesSync>();
+        services.AddSingleton<KiotVietSession>();
 
         services.AddValidatorsFromAssemblyContaining<IProductService>(
             includeInternalTypes: true,

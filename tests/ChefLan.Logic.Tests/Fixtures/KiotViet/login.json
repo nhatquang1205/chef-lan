@@ -1,0 +1,9 @@
+{
+  "UserId": 100,
+  "UserName": "sync",
+  "SessionId": "FAKESESSIONID000000",
+  "BearerToken": "eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lIn0.eyJleHAiOjE4MDA2MDU4MDl9.",
+  "BranchId": 100001,
+  "IsUsingNewFnb": true,
+  "IsNewLogin": true
+}
