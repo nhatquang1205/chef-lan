@@ -6,12 +6,17 @@ using ChefLan.Logic.Identity.Contracts;
 using ChefLan.Logic.Identity.Errors;
 using ChefLan.Logic.Identity.Interfaces;
 using ChefLan.Logic.Identity.Services;
+using ChefLan.Logic.Identity.Validators;
 
 namespace ChefLan.Logic.Tests;
 
 public sealed class StaffAdminServiceTests
 {
+    private const string DefaultPassword = "default-pass-1";
+
     private readonly FakeStaff _staff = new();
+    private readonly FakePasswordSettings _passwordSettings = new() { DefaultTemporaryPassword = DefaultPassword };
+    private readonly BCryptPasswordHasher _hasher = new();
     private readonly StaffAdminService _service;
     private readonly User _admin;
     private readonly User _manager;
@@ -19,7 +24,7 @@ public sealed class StaffAdminServiceTests
     public StaffAdminServiceTests()
     {
         _service = new StaffAdminService(
-            _staff, _staff, _staff, new FakeUnitOfWork(new FakeWorld()), new BCryptPasswordHasher(), new FakeClock(new FakeWorld()));
+            _staff, _staff, _staff, new FakeUnitOfWork(new FakeWorld()), _hasher, _passwordSettings, new FakeClock(new FakeWorld()));
         _admin = _staff.AddUser(1, "admin@example.com", UserRole.Admin);
         _manager = _staff.AddUser(2, "manager@example.com", UserRole.Staff);
     }
@@ -99,6 +104,69 @@ public sealed class StaffAdminServiceTests
         Assert.True(_manager.MustChangePassword);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task Create_and_reset_without_a_password_use_the_default(string? sent)
+    {
+        var created = await _service.CreateStaffAsync(
+            _admin.Id, Create("baker@example.com") with { TemporaryPassword = sent });
+        var reset = await _service.ResetPasswordAsync(_admin.Id, _manager.Id, new(sent));
+
+        var user = await _staff.GetByIdAsync(created.Value.Id);
+        Assert.True(_hasher.Verify(DefaultPassword, user!.PasswordHash));
+        Assert.True(user.MustChangePassword);
+        Assert.True(reset.IsSuccess);
+        Assert.True(_hasher.Verify(DefaultPassword, _manager.PasswordHash));
+        Assert.True(_manager.MustChangePassword);
+    }
+
+    [Fact]
+    public async Task A_sent_password_wins_over_the_default()
+    {
+        var created = await _service.CreateStaffAsync(_admin.Id, Create("baker@example.com"));
+        await _service.ResetPasswordAsync(_admin.Id, _manager.Id, new("temporary-pass-2"));
+
+        var user = await _staff.GetByIdAsync(created.Value.Id);
+        Assert.True(_hasher.Verify("temporary-pass-1", user!.PasswordHash));
+        Assert.True(_hasher.Verify("temporary-pass-2", _manager.PasswordHash));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task Without_a_password_or_a_default_nothing_is_written(string? configured)
+    {
+        _passwordSettings.DefaultTemporaryPassword = configured;
+
+        var created = await _service.CreateStaffAsync(
+            _admin.Id, Create("baker@example.com") with { TemporaryPassword = null });
+        var reset = await _service.ResetPasswordAsync(_admin.Id, _manager.Id, new(null));
+
+        Assert.Equal(IdentityErrors.DefaultPasswordNotSet, created.Error);
+        Assert.Equal(IdentityErrors.DefaultPasswordNotSet, reset.Error);
+        Assert.False(await _staff.EmailExistsAsync("baker@example.com"));
+        Assert.Equal("x", _manager.PasswordHash);
+        Assert.False(_manager.MustChangePassword);
+        Assert.Empty(_staff.Revoked);
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("", true)]
+    [InlineData("a", false)]
+    [InlineData("1234567", false)]
+    [InlineData("        ", false)]
+    [InlineData("12345678", true)]
+    public void Temporary_password_is_optional_but_checked_when_sent(string? password, bool valid)
+    {
+        var create = new CreateStaffRequestValidator().Validate(Create("baker@example.com") with { TemporaryPassword = password });
+        var reset = new ResetStaffPasswordRequestValidator().Validate(new ResetStaffPasswordRequest(password));
+
+        Assert.Equal(valid, create.IsValid);
+        Assert.Equal(valid, reset.IsValid);
+    }
+
     [Fact]
     public async Task Group_names_are_unique_and_codes_must_exist()
     {
@@ -112,6 +180,11 @@ public sealed class StaffAdminServiceTests
         Assert.Equal("identity.group_name_taken", duplicate.Error.Code);
         Assert.Equal("identity.unknown_permission", unknown.Error.Code);
         Assert.Equal([Permissions.StockShiftOperate, Permissions.StockReportsRead], created.Value.PermissionCodes);
+    }
+
+    private sealed class FakePasswordSettings : IStaffPasswordSettings
+    {
+        public string? DefaultTemporaryPassword { get; set; }
     }
 
     private sealed class FakeStaff : IUserRepository, IStaffGroupRepository, IUserRefreshTokenRepository

@@ -6,6 +6,7 @@ using ChefLan.Infrastructure.Repositories.Customers;
 using ChefLan.Infrastructure.Repositories.Identity;
 using ChefLan.Infrastructure.Seed;
 using ChefLan.Infrastructure.Services.Email;
+using ChefLan.Infrastructure.Services.Identity;
 using ChefLan.Infrastructure.Services.Images;
 using ChefLan.Infrastructure.Services.Notifications;
 using ChefLan.Infrastructure.Services.Payments;
@@ -85,6 +86,13 @@ public static class InfrastructureServiceCollectionExtensions
                     || (!string.IsNullOrWhiteSpace(o.Username) && !string.IsNullOrWhiteSpace(o.Password) && !string.IsNullOrWhiteSpace(o.FromAddress)),
                 "Smtp:Host is set, so Smtp:Username, Smtp:Password and Smtp:FromAddress are required.")
             .ValidateOnStart();
+        services.AddOptions<StaffOptions>()
+            .Bind(configuration.GetSection(StaffOptions.SectionName))
+            .Validate(
+                o => string.IsNullOrEmpty(o.DefaultTemporaryPassword) || o.DefaultTemporaryPassword.Length is >= 8 and <= 128,
+                "Staff:DefaultTemporaryPassword must be 8-128 characters, or empty.")
+            .ValidateOnStart();
+        services.AddSingleton<IStaffPasswordSettings>(sp => sp.GetRequiredService<IOptions<StaffOptions>>().Value);
         services.Configure<B2StorageOptions>(configuration.GetSection(B2StorageOptions.SectionName));
         services.Configure<BunnyStreamOptions>(configuration.GetSection(BunnyStreamOptions.SectionName));
 

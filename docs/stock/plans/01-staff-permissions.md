@@ -55,9 +55,9 @@ sees every course on the website, and there is no way to create a staff account 
    - `GET /api/v1/admins/permissions` -> `[{ code, name, group, sort }]`.
    - `GET/POST /api/v1/admins/staff-groups`, `GET/PUT/DELETE /api/v1/admins/staff-groups/{id}`: `{ name, description, permissionCodes[] }`; unknown code 400 `identity.unknown_permission`; duplicate name 409 `identity.group_name_taken`; delete is soft and removes memberships.
    - `GET /api/v1/admins/staff` (paged, `q`, `isActive`, `groupId`), `GET /api/v1/admins/staff/{id}`.
-   - `POST /api/v1/admins/staff` `{ email, displayName, jobTitle?, role, groupIds[], temporaryPassword }`: creates with `MustChangePassword = true`; duplicate email 409 `identity.email_taken`.
+   - `POST /api/v1/admins/staff` `{ email, displayName, jobTitle?, role, groupIds[], temporaryPassword? }` (optional, plan 6): creates with `MustChangePassword = true`; duplicate email 409 `identity.email_taken`.
    - `PUT /api/v1/admins/staff/{id}` `{ displayName, jobTitle?, role, groupIds[], isActive }`: deactivating revokes refresh tokens.
-   - `POST /api/v1/admins/staff/{id}/reset-password` `{ temporaryPassword }`: sets `MustChangePassword`, revokes refresh tokens.
+   - `POST /api/v1/admins/staff/{id}/reset-password` `{ temporaryPassword? }` (optional, plan 6): sets `MustChangePassword`, revokes refresh tokens.
 
    Response `StaffAdminResponse { id, email, displayName, jobTitle, role, isActive, mustChangePassword, lastLoginAt, groups: [{ id, name }] }`.
 

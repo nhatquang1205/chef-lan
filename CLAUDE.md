@@ -73,6 +73,7 @@ Startup fails fast if either signing key is missing or under 32 bytes:
 dotnet user-secrets set "Jwt:Internal:SigningKey" "$(openssl rand -base64 48)" --project src/ChefLan.Courses.API
 dotnet user-secrets set "Jwt:Customer:SigningKey" "$(openssl rand -base64 48)" --project src/ChefLan.Courses.API
 dotnet user-secrets set "Seed:AdminPassword"      "$(openssl rand -base64 18)" --project src/ChefLan.Courses.API
+dotnet user-secrets set "Staff:DefaultTemporaryPassword" "$(openssl rand -base64 12)" --project src/ChefLan.Courses.API
 ```
 
 The two JWT keys **must differ** (see Auth below). Without `Seed:AdminPassword` the seeder
@@ -250,6 +251,8 @@ In code, ask `ICurrentUser.HasPermission`. `me`/login/refresh return the effecti
 Staff and groups are managed at `/api/v1/admins/{staff,staff-groups,permissions}` (`staff.manage`, held by no seeded
 group). Only an Admin may create or touch an Admin; nobody deactivates themselves or changes their own role. A
 non-Admin given `staff.manage` can put anyone, themselves included, in any group: treat it as near-Admin.
+Creating or resetting a staff account without `temporaryPassword` uses `Staff:DefaultTemporaryPassword` (8-128
+characters or startup fails; unset = 400 `identity.default_password_not_set`); it is never returned or logged.
 
 Login rules, identical for both populations (`ChefLan.Logic/Abstractions/LoginSecurity.cs`):
 5 failures lock for 15 minutes (the locked check runs *before* the password check, so the

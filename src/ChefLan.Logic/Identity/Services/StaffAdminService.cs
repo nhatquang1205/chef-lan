@@ -18,6 +18,7 @@ internal sealed class StaffAdminService(
     IUserRefreshTokenRepository refreshTokens,
     IUnitOfWork unitOfWork,
     IPasswordHasher passwordHasher,
+    IStaffPasswordSettings passwordSettings,
     IClock clock) : IStaffAdminService
 {
     public IReadOnlyList<PermissionResponse> ListPermissions() =>
@@ -164,10 +165,17 @@ internal sealed class StaffAdminService(
             return assigned.Error;
         }
 
+        var password = TemporaryPasswordOrDefault(request.TemporaryPassword);
+
+        if (password is null)
+        {
+            return IdentityErrors.DefaultPasswordNotSet;
+        }
+
         var user = new User
         {
             Email = email,
-            PasswordHash = passwordHasher.Hash(request.TemporaryPassword),
+            PasswordHash = passwordHasher.Hash(password),
             DisplayName = request.DisplayName.Trim(),
             JobTitle = Clean(request.JobTitle),
             Role = request.Role,
@@ -272,7 +280,14 @@ internal sealed class StaffAdminService(
             return Result.Failure(IdentityErrors.AdminOnly);
         }
 
-        user.PasswordHash = passwordHasher.Hash(request.TemporaryPassword);
+        var password = TemporaryPasswordOrDefault(request.TemporaryPassword);
+
+        if (password is null)
+        {
+            return Result.Failure(IdentityErrors.DefaultPasswordNotSet);
+        }
+
+        user.PasswordHash = passwordHasher.Hash(password);
         user.MustChangePassword = true;
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await refreshTokens.RevokeAllForUserAsync(user.Id, clock.UtcNow, cancellationToken);
@@ -306,6 +321,13 @@ internal sealed class StaffAdminService(
         return found.Count == distinct.Count
             ? Result.Success(found)
             : IdentityErrors.UnknownGroup;
+    }
+
+    private string? TemporaryPasswordOrDefault(string? sent)
+    {
+        var password = string.IsNullOrEmpty(sent) ? passwordSettings.DefaultTemporaryPassword : sent;
+
+        return string.IsNullOrEmpty(password) ? null : password;
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

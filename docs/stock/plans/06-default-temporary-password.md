@@ -59,3 +59,25 @@ created or reset with it must change it at first sign-in (`MustChangePassword`, 
 - Implementation notes added here.
 
 ## Implementation notes
+
+Done as planned. No migration.
+
+**Files:** new `Logic/Identity/Interfaces/IStaffPasswordSettings.cs` and `Infrastructure/Services/Identity/StaffOptions.cs`;
+changed `InfrastructureServiceCollectionExtensions.cs`, `StaffAdminContracts.cs`, `StaffAdminValidators.cs`,
+`StaffAdminService.cs`, `IdentityErrors.cs`, Courses API `appsettings.json`, `StaffAdminServiceTests.cs`, `CLAUDE.md`,
+`deploy/README.md`, plan 1, `../spec.md`.
+
+**Differs from the plan:** `appsettings.Local.example.json` does not exist in the repo (CLAUDE.md also calls it
+committed), so nothing was added there. A sent password of only whitespace is still refused, as before.
+
+**Verified:** Release build with `-warnaserror` (0 warnings); 166/166 logic tests. Curl-equivalent script against the local
+API on 5059 and local database, `Smtp__Host=` empty, login rate limit raised for the run:
+- default set: create without password 201, sign-in with the default shows `mustChangePassword`, password change works,
+  reset with `{}` and with `""` 204 and the default works again; 3 characters is 400 on create and reset;
+- default empty: create and reset without password 400 `identity.default_password_not_set`, no account written; with a
+  password 201 and sign-in works;
+- default `short`: startup fails with `Staff:DefaultTemporaryPassword must be 8-128 characters, or empty.`;
+- the default appears in no response and in none of the three API logs.
+
+The local user-secret `Staff:DefaultTemporaryPassword` is now set. Two deactivated `plan6-*@example.com` accounts remain in
+the local database. Not verified: through the BFF, and the VPS `.env` (the variable still has to be added there).

@@ -38,6 +38,10 @@ public static class IdentityErrors
     public static readonly Error UnknownGroup =
         Error.Validation("identity.unknown_group", "One or more staff groups do not exist.");
 
+    public static readonly Error DefaultPasswordNotSet = Error.Validation(
+        "identity.default_password_not_set",
+        "No temporary password was sent and the server has no default one.");
+
     public static readonly Error AdminOnly =
         Error.Forbidden("identity.admin_only", "Only an Admin can create, edit or deactivate an Admin.");
 

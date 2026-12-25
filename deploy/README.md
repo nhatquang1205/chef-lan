@@ -38,6 +38,8 @@ Create `~/chef-lan/.env` (mode 600) with:
 DB_PASSWORD=<the cheflan role's password>
 Jwt__Internal__SigningKey=<openssl rand -base64 48>
 Jwt__Customer__SigningKey=<a DIFFERENT openssl rand -base64 48>
+# Temporary password of new and reset staff accounts (8-128 characters); each must change it at first sign-in.
+Staff__DefaultTemporaryPassword=<openssl rand -base64 12>
 ForwardedHeaders__KnownProxies__0=172.30.10.1
 Video__Bunny__LibraryId=<...>
 Video__Bunny__ApiKey=<...>
@@ -282,6 +284,9 @@ One-time, in this order. Design: `docs/stock/plans/05-deploy.md`.
    `cd ~/chef-lan && IMAGE_TAG=$(cat .last-good-tag) bash deploy-api.sh`.
 8. Rollback of the admin only: re-deploy the previous admin release. It calls the API directly, which works as long as
    step 7 is not done.
+
+`Staff__DefaultTemporaryPassword` must be in `~/chef-lan/.env` before staff are created in the admin (restart the API after
+adding it, as in step 7); without it, creating or resetting an account is refused.
 
 A rollback of chef-lan to a tag from before this deploy starts only the API (there is no BFF or stock image for it); the
 newer BFF and stock containers keep running.

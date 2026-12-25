@@ -23,7 +23,8 @@ internal sealed class CreateStaffRequestValidator : AbstractValidator<CreateStaf
         RuleFor(x => x.JobTitle).MaximumLength(120);
         RuleFor(x => x.Role).IsInEnum();
         RuleFor(x => x.GroupIds).NotNull();
-        RuleFor(x => x.TemporaryPassword).NotEmpty().MinimumLength(8).MaximumLength(128);
+        RuleFor(x => x.TemporaryPassword).NotEmpty().MinimumLength(8).MaximumLength(128)
+            .When(x => !string.IsNullOrEmpty(x.TemporaryPassword));
     }
 }
 
@@ -42,5 +43,6 @@ internal sealed class UpdateStaffRequestValidator : AbstractValidator<UpdateStaf
 internal sealed class ResetStaffPasswordRequestValidator : AbstractValidator<ResetStaffPasswordRequest>
 {
     public ResetStaffPasswordRequestValidator() =>
-        RuleFor(x => x.TemporaryPassword).NotEmpty().MinimumLength(8).MaximumLength(128);
+        RuleFor(x => x.TemporaryPassword).NotEmpty().MinimumLength(8).MaximumLength(128)
+            .When(x => !string.IsNullOrEmpty(x.TemporaryPassword));
 }

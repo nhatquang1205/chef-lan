@@ -20,7 +20,7 @@ public sealed record CreateStaffRequest(
     string? JobTitle,
     UserRole Role,
     IReadOnlyList<long> GroupIds,
-    string TemporaryPassword);
+    string? TemporaryPassword);
 
 /// <summary><c>IsActive</c> is nullable so that leaving it out is a 400, not a silent deactivation.</summary>
 public sealed record UpdateStaffRequest(
@@ -30,7 +30,7 @@ public sealed record UpdateStaffRequest(
     IReadOnlyList<long> GroupIds,
     bool? IsActive);
 
-public sealed record ResetStaffPasswordRequest(string TemporaryPassword);
+public sealed record ResetStaffPasswordRequest(string? TemporaryPassword);
 
 public sealed record StaffGroupSummary(long Id, string Name);
 
