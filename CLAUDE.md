@@ -14,7 +14,8 @@ refresh, logout, `me`, rate limiting) and **content CRUD** (categories, courses,
 lesson videos, publish) are done and verified — see `docs/auth/` and `docs/course-content/`.
 Staff have function permissions through groups,
 with staff management endpoints (`docs/stock/`, plan 1).
-The stock API (`ChefLan.Stock.API`) has its product, category and shift catalog (plan 3); the stock workflow is plan 4.
+The stock API (`ChefLan.Stock.API`) has its product, category and shift catalog (plan 3) and the stock workflow: batches,
+take-over and close of shifts, reports (plan 4).
 Next: enrollments and the customer learning endpoints. The docs carry the reasoning behind
 most decisions below.
 
@@ -142,6 +143,20 @@ API registers nothing from stock. `UnitOfWork<TContext>` binds `IUnitOfWork` to 
 calls `AddChefLanStaffAuth` (Internal scheme only, so it needs no customer signing key) plus `AddChefLanAuthorization`.
 Every stock route starts with `/api/v1/stock/` (the BFF forwards it unchanged) and every stock controller carries the
 `StockAccess` policy (Admin or any `stock.*` permission), with `stock.catalog.manage` added on catalog writes.
+
+**Stock workflow** (`docs/stock/plans/04-stock-workflow.md`), things that bite:
+
+- A **shift session** is one shift on one business date (`StockTime`: UTC+7, fixed offset). **Take-over** (`POST
+  /stock/sessions`) approves the previous session's handover and opens the next one for today; that **locks** the
+  previous one. A close can be corrected (replaced as a whole) until then.
+- At most one session is not locked: `uq_shift_sessions_one_unlocked`, a partial index on a constant, created by raw
+  SQL in the migration (not in the EF model). So take-over saves twice inside one transaction: lock first, then insert.
+- Approving a batch bumps `shift_sessions.approved_batch_count` on purpose: the session's `xmin` turns a race between
+  approve, close and take-over into a 409. Read the session before its batches.
+- The ledger maths is `ShiftLedger` (pure). Lines store product and staff **name snapshots**; reports read only stored
+  columns, never the catalog or `identity`.
+- A batch counts in the session that is open when it is **approved**, not when it was baked. While a session is open its
+  `produced` is computed from the approved batches; the stored column is written at close.
 
 Web plumbing both APIs share lives in `ChefLan.Commons/Web`: `GlobalExceptionHandler`, `ResultToActionResultExtensions`,
 `ValidationFilter`, `AddChefLanOpenApi` (title, description and bearer schemes per host). `ConflictException` is in

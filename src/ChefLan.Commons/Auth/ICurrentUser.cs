@@ -14,6 +14,9 @@ public interface ICurrentUser
 
     string? Email { get; }
 
+    /// <summary>The "name" claim: the display name. Null when the token has none.</summary>
+    string? Name { get; }
+
     /// <summary>Staff only. Always null for a customer.</summary>
     string? Role { get; }
 

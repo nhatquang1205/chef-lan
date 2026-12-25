@@ -10,6 +10,11 @@ public interface IProductRepository
     /// <summary>With the category loaded.</summary>
     Task<Product?> GetByIdAsync(long id, CancellationToken cancellationToken = default);
 
+    /// <summary>For history rows: a soft-deleted product is returned too, with IsDeleted set.</summary>
+    Task<IReadOnlyList<Product>> GetByIdsIncludingDeletedAsync(
+        IReadOnlyCollection<long> ids,
+        CancellationToken cancellationToken = default);
+
     Task<bool> CodeExistsAsync(string code, long? exceptId, CancellationToken cancellationToken = default);
 
     Task<long> NextCodeNumberAsync(CancellationToken cancellationToken = default);

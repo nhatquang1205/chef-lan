@@ -44,9 +44,10 @@ expected = opening + produced (approved batches) - sold - waste
 variance = counted - expected
 ```
 
-`opening` is the previous shift's approved handover count (0 for a product's first shift). The approver's number wins
-whenever the approver entered one. Everything above is stored per shift and product when the shift is closed, so a
-report never recomputes history from changed products.
+`opening` is the previous shift's approved handover count (for the very first session, the counted starting stock).
+The approver's number wins whenever the approver entered one. Everything above is stored per shift and product,
+computed at close and final at the next take-over (which fixes the final count and the variance), so a report never
+recomputes history from changed products.
 
 ## Permission catalog (codes never change once shipped)
 
@@ -69,7 +70,7 @@ report never recomputes history from changed products.
 | 1 | chef-lan | [Staff permissions and staff management](plans/01-staff-permissions.md) | done |
 | 2 | chef-lan | [Admin BFF](plans/02-admin-bff.md) (`ChefLan.Admin.Bff`, YARP, cookie session) | done |
 | 3 | chef-lan | [Stock API foundation](plans/03-stock-api-foundation.md): project, `StockDbContext`, products, categories, shifts | done |
-| 4 | chef-lan | [Stock workflow](plans/04-stock-workflow.md): batches and approval, take-over, close, ledger, reports | todo |
+| 4 | chef-lan | [Stock workflow](plans/04-stock-workflow.md): batches and approval, take-over, close, ledger, reports | done |
 | 5 | chef-lan | [Deploy](plans/05-deploy.md): BFF and stock containers, migrations, nginx `admin.bonbocon.com/api`, Dozzle | done, deployed 2026-12-25 |
 | 6 | chef-lan | [Default temporary password](plans/06-default-temporary-password.md) for new and reset staff accounts (`Staff:DefaultTemporaryPassword`) | done |
 | A24 | chef-lan-admin | [Admin plan 24](../../../chef-lan-admin/docs/plans/24-bff-login-permissions.md): login through the BFF, menu and routes by permission | done, deployed 2026-12-25 |

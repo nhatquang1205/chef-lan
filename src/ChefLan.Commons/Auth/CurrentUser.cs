@@ -29,6 +29,8 @@ public sealed class CurrentUser : ICurrentUser
 
     public string? Email => _principal?.FindFirst(ChefLanClaimTypes.Email)?.Value;
 
+    public string? Name => _principal?.FindFirst(ChefLanClaimTypes.Name)?.Value;
+
     public string? Role => IsStaff ? _principal!.FindFirst(ChefLanClaimTypes.Role)?.Value : null;
 
     public bool IsStaff => Source == ActorType.Staff;

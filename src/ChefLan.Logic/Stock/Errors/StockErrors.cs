@@ -16,6 +16,42 @@ public static class StockErrors
     public static Error UnknownCategory(long id) =>
         Error.Validation("stock.unknown_category", $"Product category {id} does not exist.");
 
+    public static Error SessionNotFound(long id) =>
+        Error.NotFound("stock.session_not_found", $"Shift session {id} was not found.");
+
+    public static Error BatchNotFound(long id) =>
+        Error.NotFound("stock.batch_not_found", $"Batch {id} was not found.");
+
+    public static Error UnknownShift(long id) =>
+        Error.Validation("stock.unknown_shift", $"Shift {id} does not exist.");
+
+    public static Error UnknownProduct(long id) =>
+        Error.Validation("stock.unknown_product", $"Product {id} does not exist.");
+
+    public static Error CountMissing(IEnumerable<string> codes) =>
+        Error.Validation("stock.count_missing", $"Count these products: {string.Join(", ", codes)}.");
+
+    public static readonly Error BatchNotPending =
+        Error.Conflict("stock.batch_not_pending", "This batch has already been approved.");
+
+    public static readonly Error BatchNotYours =
+        Error.Forbidden("stock.batch_not_yours", "Only the person who entered this batch may change it.");
+
+    public static readonly Error NoOpenSession =
+        Error.Conflict("stock.no_open_session", "No shift is open. Take over a shift first.");
+
+    public static readonly Error SessionStillOpen =
+        Error.Conflict("stock.session_still_open", "The current shift has not been closed yet.");
+
+    public static readonly Error ShiftOrder =
+        Error.Conflict("stock.shift_order", "The new shift must come after the last one.");
+
+    public static readonly Error BatchesPending =
+        Error.Conflict("stock.batches_pending", "Approve every waiting batch before closing the shift.");
+
+    public static readonly Error SessionLocked =
+        Error.Conflict("stock.session_locked", "This shift is locked: the next one has taken over.");
+
     public static readonly Error CategoryInUse =
         Error.Conflict("stock.category_in_use", "This category still has products. Move them out first.");
 

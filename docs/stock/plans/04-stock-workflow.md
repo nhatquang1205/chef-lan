@@ -209,3 +209,50 @@ items. Products with 0 are left out.
 - Implementation notes added here.
 
 ## Implementation notes
+
+**Built as planned.** Migration `20261225034709_StockWorkflow`: four new tables, their indexes and the raw
+`uq_shift_sessions_one_unlocked` index. Additive only, so backwards-compatible for one release.
+
+**Files**
+
+- Domain: `Stock/Entities/{ShiftSession,ShiftSessionLine,Batch,WasteEntry}`, `Enums/{ShiftSessionStatus,BatchStatus,WasteReason,SalesSource}`.
+- Commons: `ICurrentUser.Name` (`CurrentUser`, `HttpCurrentUser`).
+- DB: four configurations, `StockDbContext` sets, the migration.
+- Logic `Stock/`: `StockTime`, `Services/{ShiftLedger,BatchService,ShiftSessionService,StockReportService,StockActor}`,
+  contracts, ports, `Mapping/StockWorkflowMappings`, `Validators/StockWorkflowValidators`, errors, `StockModule`.
+- Infrastructure: `ShiftSessionRepository`, `BatchRepository`, `ProductRepository.GetByIdsIncludingDeletedAsync`.
+- Stock API: `BatchesController`, `ShiftSessionsController`, `StockReportsController`, `StockActorExtensions`.
+- Tests: `StockWorkflowTests`; `FakeStock` gained the include-deleted lookup.
+
+**Differs from the plan**
+
+- Take-over uses **two `SaveChanges` in one transaction**, not one: the previous session must be locked before the new
+  one is inserted, or the one-unlocked index (unknown to EF, so it cannot order the statements) may refuse it.
+- A take-over count of **0** for a product the last session has no line for adds no line (there is nothing to show). A
+  line that is added has `counted = 0`, so it appears as both a Count and a Handover difference.
+- A take-over is also 409 `stock.shift_order` when that date already has a session of the shift (possible after a
+  shift's hours are edited).
+- Limits the plan did not state (400): quantities at most 1,000,000, at most 1000 waste entries, waste note 500, so
+  integer sums cannot overflow.
+- Not-found codes `stock.batch_not_found`, `stock.session_not_found`.
+- In a Count difference `enteredByName` is who closed and `approvedByName` is null.
+- `GET sessions` defaults to the usual page size (12); `GET batches` to 50. Both cap at 100.
+- Summary and differences load the range's locked sessions with their lines and add up in Logic, not in SQL.
+
+**Verified** (2026-12-25, local)
+
+- `dotnet build ChefLan.slnx -c Release -warnaserror`: 0 warnings. Tests: 181 logic, 40 BFF, all pass.
+- `make stock-migrate` on the local `cheflan` database; `make stock-script` succeeds and runs a second time without
+  error. No pending model changes.
+- Curl-style end-to-end through the BFF (5060) to the stock API (5061) and courses API (5059, SMTP and Discord empty),
+  everything under "Done when" plus: parallel first and later take-overs (one 201, one 409), a second unlocked session
+  refused by the database, a product deleted mid-shift, a repeated correction, direct call without a token 401. It ran
+  on a throwaway database `cheflan_be4` on the local server (dropped afterwards), so no test sessions are left in
+  `cheflan`; test groups deleted and accounts deactivated there before the drop.
+
+**Not verified**
+
+- The `xmin` race between approve and close was not forced on a real database.
+- Nothing was run against a deployed environment.
+- In the parallel cases the request log shows the losing request as 500 although the client gets 409 (the request
+  logger runs inside the exception handler; same as before this plan).

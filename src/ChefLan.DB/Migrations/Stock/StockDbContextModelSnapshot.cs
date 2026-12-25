@@ -25,6 +25,128 @@ namespace ChefLan.DB.Migrations.Stock
 
             modelBuilder.HasSequence("product_code_seq", "stock");
 
+            modelBuilder.Entity("ChefLan.Domain.Stock.Entities.Batch", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("approved_at");
+
+                    b.Property<string>("ApprovedByName")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("approved_by_name");
+
+                    b.Property<long?>("ApprovedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<int?>("ApprovedQuantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("approved_quantity");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("EnteredByName")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("entered_by_name");
+
+                    b.Property<long>("EnteredByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("entered_by_user_id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("ProductCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("product_code");
+
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("product_name");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<long?>("SessionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("session_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status")
+                        .HasComment("1=Pending, 2=Approved");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("unit");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_batches");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_batches_product_id");
+
+                    b.HasIndex("SessionId")
+                        .HasDatabaseName("ix_batches_session_id");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_batches_status");
+
+                    b.ToTable("batches", "stock", t =>
+                        {
+                            t.HasCheckConstraint("ck_batches_approved_has_session", "(status = 2 AND session_id IS NOT NULL AND approved_quantity IS NOT NULL) OR (status = 1 AND session_id IS NULL AND approved_quantity IS NULL)");
+
+                            t.HasCheckConstraint("ck_batches_approved_quantity_non_negative", "approved_quantity IS NULL OR approved_quantity >= 0");
+
+                            t.HasCheckConstraint("ck_batches_quantity_positive", "quantity >= 1");
+
+                            t.HasCheckConstraint("ck_batches_status", "status IN (1, 2)");
+                        });
+                });
+
             modelBuilder.Entity("ChefLan.Domain.Stock.Entities.Product", b =>
                 {
                     b.Property<long>("Id")
@@ -234,6 +356,349 @@ namespace ChefLan.DB.Migrations.Stock
                         });
                 });
 
+            modelBuilder.Entity("ChefLan.Domain.Stock.Entities.ShiftSession", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("ApprovedBatchCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("approved_batch_count");
+
+                    b.Property<DateOnly>("BusinessDate")
+                        .HasColumnType("date")
+                        .HasColumnName("business_date");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("closed_at");
+
+                    b.Property<string>("ClosedByName")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("closed_by_name");
+
+                    b.Property<long?>("ClosedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("closed_by_user_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<DateTime?>("LockedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("locked_at");
+
+                    b.Property<string>("LockedByName")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("locked_by_name");
+
+                    b.Property<long?>("LockedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("locked_by_user_id");
+
+                    b.Property<DateTime>("OpenedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("opened_at");
+
+                    b.Property<string>("OpenedByName")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("opened_by_name");
+
+                    b.Property<long>("OpenedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("opened_by_user_id");
+
+                    b.Property<long?>("PreviousSessionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("previous_session_id");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int>("SalesSource")
+                        .HasColumnType("integer")
+                        .HasColumnName("sales_source")
+                        .HasComment("1=Manual");
+
+                    b.Property<TimeOnly>("ShiftEndTime")
+                        .HasColumnType("time")
+                        .HasColumnName("shift_end_time");
+
+                    b.Property<long>("ShiftId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("shift_id");
+
+                    b.Property<string>("ShiftName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("shift_name");
+
+                    b.Property<TimeOnly>("ShiftStartTime")
+                        .HasColumnType("time")
+                        .HasColumnName("shift_start_time");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status")
+                        .HasComment("1=Open, 2=Closed, 3=Locked");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_shift_sessions");
+
+                    b.HasIndex("PreviousSessionId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_shift_sessions_previous_session_id")
+                        .HasFilter("previous_session_id IS NOT NULL");
+
+                    b.HasIndex("ShiftId")
+                        .HasDatabaseName("ix_shift_sessions_shift_id");
+
+                    b.HasIndex("BusinessDate", "ShiftId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_shift_sessions_business_date_shift_id");
+
+                    b.ToTable("shift_sessions", "stock", t =>
+                        {
+                            t.HasCheckConstraint("ck_shift_sessions_sales_source", "sales_source IN (1)");
+
+                            t.HasCheckConstraint("ck_shift_sessions_status", "status IN (1, 2, 3)");
+                        });
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Stock.Entities.ShiftSessionLine", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int?>("Counted")
+                        .HasColumnType("integer")
+                        .HasColumnName("counted");
+
+                    b.Property<int>("Expected")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("expected");
+
+                    b.Property<int?>("FinalCounted")
+                        .HasColumnType("integer")
+                        .HasColumnName("final_counted");
+
+                    b.Property<int?>("HandoverCounted")
+                        .HasColumnType("integer")
+                        .HasColumnName("handover_counted");
+
+                    b.Property<int>("Opening")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("opening");
+
+                    b.Property<int>("Produced")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("produced");
+
+                    b.Property<string>("ProductCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("product_code");
+
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("product_name");
+
+                    b.Property<long>("SessionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("session_id");
+
+                    b.Property<int>("Sold")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("sold");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("unit");
+
+                    b.Property<int?>("Variance")
+                        .HasColumnType("integer")
+                        .HasColumnName("variance");
+
+                    b.Property<int>("Waste")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("waste");
+
+                    b.HasKey("Id")
+                        .HasName("pk_shift_session_lines");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_shift_session_lines_product_id");
+
+                    b.HasIndex("SessionId", "ProductId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_shift_session_lines_session_id_product_id");
+
+                    b.ToTable("shift_session_lines", "stock", t =>
+                        {
+                            t.HasCheckConstraint("ck_shift_session_lines_counted", "counted IS NULL OR counted >= 0");
+
+                            t.HasCheckConstraint("ck_shift_session_lines_final_counted", "final_counted IS NULL OR final_counted >= 0");
+
+                            t.HasCheckConstraint("ck_shift_session_lines_handover_counted", "handover_counted IS NULL OR handover_counted >= 0");
+
+                            t.HasCheckConstraint("ck_shift_session_lines_opening", "opening >= 0");
+
+                            t.HasCheckConstraint("ck_shift_session_lines_produced", "produced >= 0");
+
+                            t.HasCheckConstraint("ck_shift_session_lines_sold", "sold >= 0");
+
+                            t.HasCheckConstraint("ck_shift_session_lines_waste", "waste >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Stock.Entities.WasteEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<long?>("CreatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("ProductCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("product_code");
+
+                    b.Property<long>("ProductId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("ProductName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("product_name");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer")
+                        .HasColumnName("reason")
+                        .HasComment("1=Expired, 2=Damaged, 3=Other");
+
+                    b.Property<long>("SessionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("session_id");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("unit");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("updated_at");
+
+                    b.Property<long?>("UpdatedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_waste_entries");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_waste_entries_product_id");
+
+                    b.HasIndex("SessionId")
+                        .HasDatabaseName("ix_waste_entries_session_id");
+
+                    b.ToTable("waste_entries", "stock", t =>
+                        {
+                            t.HasCheckConstraint("ck_waste_entries_quantity_positive", "quantity >= 1");
+
+                            t.HasCheckConstraint("ck_waste_entries_reason", "reason IN (1, 2, 3)");
+                        });
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Stock.Entities.Batch", b =>
+                {
+                    b.HasOne("ChefLan.Domain.Stock.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_batches_products_product_id");
+
+                    b.HasOne("ChefLan.Domain.Stock.Entities.ShiftSession", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_batches_shift_sessions_session_id");
+
+                    b.Navigation("Session");
+                });
+
             modelBuilder.Entity("ChefLan.Domain.Stock.Entities.Product", b =>
                 {
                     b.HasOne("ChefLan.Domain.Stock.Entities.ProductCategory", "Category")
@@ -243,6 +708,63 @@ namespace ChefLan.DB.Migrations.Stock
                         .HasConstraintName("fk_products_product_categories_category_id");
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Stock.Entities.ShiftSession", b =>
+                {
+                    b.HasOne("ChefLan.Domain.Stock.Entities.ShiftSession", null)
+                        .WithMany()
+                        .HasForeignKey("PreviousSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_shift_sessions_shift_sessions_previous_session_id");
+
+                    b.HasOne("ChefLan.Domain.Stock.Entities.Shift", null)
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_shift_sessions_shifts_shift_id");
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Stock.Entities.ShiftSessionLine", b =>
+                {
+                    b.HasOne("ChefLan.Domain.Stock.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_shift_session_lines_products_product_id");
+
+                    b.HasOne("ChefLan.Domain.Stock.Entities.ShiftSession", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_shift_session_lines_shift_sessions_session_id");
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Stock.Entities.WasteEntry", b =>
+                {
+                    b.HasOne("ChefLan.Domain.Stock.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_waste_entries_products_product_id");
+
+                    b.HasOne("ChefLan.Domain.Stock.Entities.ShiftSession", null)
+                        .WithMany("Waste")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_waste_entries_shift_sessions_session_id");
+                });
+
+            modelBuilder.Entity("ChefLan.Domain.Stock.Entities.ShiftSession", b =>
+                {
+                    b.Navigation("Lines");
+
+                    b.Navigation("Waste");
                 });
 #pragma warning restore 612, 618
         }

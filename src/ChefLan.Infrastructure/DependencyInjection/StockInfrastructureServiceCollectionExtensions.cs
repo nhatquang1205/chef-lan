@@ -24,6 +24,8 @@ public static class StockInfrastructureServiceCollectionExtensions
         services.AddScoped<IProductCategoryRepository, ProductCategoryRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IShiftRepository, ShiftRepository>();
+        services.AddScoped<IShiftSessionRepository, ShiftSessionRepository>();
+        services.AddScoped<IBatchRepository, BatchRepository>();
 
         return services;
     }

@@ -16,6 +16,9 @@ public static class StockModule
         services.AddScoped<IProductCategoryService, ProductCategoryService>();
         services.AddScoped<IProductService, ProductService>();
         services.AddScoped<IShiftService, ShiftService>();
+        services.AddScoped<IBatchService, BatchService>();
+        services.AddScoped<IShiftSessionService, ShiftSessionService>();
+        services.AddScoped<IStockReportService, StockReportService>();
 
         services.AddValidatorsFromAssemblyContaining<IProductService>(
             includeInternalTypes: true,

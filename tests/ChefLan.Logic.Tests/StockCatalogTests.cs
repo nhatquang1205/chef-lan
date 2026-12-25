@@ -181,6 +181,8 @@ internal sealed class FakeStock : IProductRepository, IUnitOfWork
 
     public List<Product> Items { get; } = [];
 
+    public List<Product> DeletedItems { get; } = [];
+
     public List<ProductCategory> CategoryItems { get; } = [];
 
     public List<Shift> ShiftItems { get; } = [];
@@ -226,7 +228,17 @@ internal sealed class FakeStock : IProductRepository, IUnitOfWork
         _added.Add(product);
     }
 
-    public void Remove(Product product) => Items.Remove(product);
+    public void Remove(Product product)
+    {
+        Items.Remove(product);
+        product.IsDeleted = true;
+        DeletedItems.Add(product);
+    }
+
+    public Task<IReadOnlyList<Product>> GetByIdsIncludingDeletedAsync(
+        IReadOnlyCollection<long> ids,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Product>>(Items.Concat(DeletedItems).Where(p => ids.Contains(p.Id)).ToList());
 
     private sealed class FakeCategories(FakeStock stock) : IProductCategoryRepository
     {

@@ -35,6 +35,15 @@ internal sealed class ProductRepository(StockDbContext context) : IProductReposi
     public Task<Product?> GetByIdAsync(long id, CancellationToken cancellationToken = default) =>
         context.Products.Include(p => p.Category).FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Product>> GetByIdsIncludingDeletedAsync(
+        IReadOnlyCollection<long> ids,
+        CancellationToken cancellationToken = default) =>
+        await context.Products
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(p => ids.Contains(p.Id))
+            .ToListAsync(cancellationToken);
+
     public Task<bool> CodeExistsAsync(string code, long? exceptId, CancellationToken cancellationToken = default) =>
         context.Products.AnyAsync(p => p.Code == code && p.Id != exceptId, cancellationToken);
 

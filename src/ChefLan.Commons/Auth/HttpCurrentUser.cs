@@ -21,6 +21,8 @@ public sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUse
 
     public string? Email => Inner.Email;
 
+    public string? Name => Inner.Name;
+
     public string? Role => Inner.Role;
 
     public bool IsStaff => Inner.IsStaff;

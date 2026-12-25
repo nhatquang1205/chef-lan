@@ -17,6 +17,14 @@ public sealed class StockDbContext(DbContextOptions<StockDbContext> options) : D
 
     public DbSet<Shift> Shifts => Set<Shift>();
 
+    public DbSet<ShiftSession> ShiftSessions => Set<ShiftSession>();
+
+    public DbSet<ShiftSessionLine> ShiftSessionLines => Set<ShiftSessionLine>();
+
+    public DbSet<Batch> Batches => Set<Batch>();
+
+    public DbSet<WasteEntry> WasteEntries => Set<WasteEntry>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(ChefLanSchemas.Stock);
