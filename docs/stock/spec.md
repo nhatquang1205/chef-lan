@@ -69,11 +69,12 @@ report never recomputes history from changed products.
 | 1 | chef-lan | [Staff permissions and staff management](plans/01-staff-permissions.md) | done |
 | 2 | chef-lan | [Admin BFF](plans/02-admin-bff.md) (`ChefLan.Admin.Bff`, YARP, cookie session) | done |
 | 3 | chef-lan | [Stock API foundation](plans/03-stock-api-foundation.md): project, `StockDbContext`, products, categories, shifts | done |
-| 4 | chef-lan | Stock workflow: batches and approval, shift close, handover, ledger, reports | to be written after 3 |
-| 5 | chef-lan | [Deploy](plans/05-deploy.md): BFF and stock containers, migrations, nginx `admin.bonbocon.com/api`, Dozzle | done (not deployed yet) |
-| 6 | chef-lan-admin | [Admin plan 24](../../../chef-lan-admin/docs/plans/24-bff-login-permissions.md): login through the BFF, menu and routes by permission | todo (deploy with 5) |
-| 7 | chef-lan-admin | Staff and groups screens | after 1 and 6 |
-| 8 | chef-lan-admin | Stock screens (baker, seller, reports, catalog) | after 4 and 6 |
-| 9 | chef-lan-web | Staff without `courses.view_all` owns nothing (if any web change is needed) | after 1 |
+| 4 | chef-lan | [Stock workflow](plans/04-stock-workflow.md): batches and approval, take-over, close, ledger, reports | todo |
+| 5 | chef-lan | [Deploy](plans/05-deploy.md): BFF and stock containers, migrations, nginx `admin.bonbocon.com/api`, Dozzle | done, deployed 2026-12-25 |
+| 6 | chef-lan | [Default temporary password](plans/06-default-temporary-password.md) for new and reset staff accounts (`Staff:DefaultTemporaryPassword`) | todo |
+| A24 | chef-lan-admin | [Admin plan 24](../../../chef-lan-admin/docs/plans/24-bff-login-permissions.md): login through the BFF, menu and routes by permission | done, deployed 2026-12-25 |
+| A25 | chef-lan-admin | [Admin plan 25](../../../chef-lan-admin/docs/plans/25-staff-and-groups.md): staff and groups screens | todo (after 6) |
+| A26 | chef-lan-admin | Stock screens (baker, seller, reports, catalog) | after 4 |
+| W | chef-lan-web | Staff without `courses.view_all` owns nothing (if any web change is needed) | after 1 |
 
 Each later plan is written just before it is handed out, against the code as it is then.
