@@ -73,9 +73,10 @@ recomputes history from changed products.
 | 4 | chef-lan | [Stock workflow](plans/04-stock-workflow.md): batches and approval, take-over, close, ledger, reports | done |
 | 5 | chef-lan | [Deploy](plans/05-deploy.md): BFF and stock containers, migrations, nginx `admin.bonbocon.com/api`, Dozzle | done, deployed 2026-12-25 |
 | 6 | chef-lan | [Default temporary password](plans/06-default-temporary-password.md) for new and reset staff accounts (`Staff:DefaultTemporaryPassword`) | done |
+| 7 | chef-lan | [Products not stock-tracked](plans/07-track-stock-flag.md) (`track_stock`) | todo |
 | A24 | chef-lan-admin | [Admin plan 24](../../../chef-lan-admin/docs/plans/24-bff-login-permissions.md): login through the BFF, menu and routes by permission | done, deployed 2026-12-25 |
 | A25 | chef-lan-admin | [Admin plan 25](../../../chef-lan-admin/docs/plans/25-staff-and-groups.md): staff and groups screens | todo (after 6) |
-| A26 | chef-lan-admin | Stock screens (baker, seller, reports, catalog) | after 4 |
+| A26 | chef-lan-admin | [Admin plan 26](../../../chef-lan-admin/docs/plans/26-stock-screens.md): stock screens (batches, shift, reports, catalog) | todo (after 7) |
 | W | chef-lan-web | Staff without `courses.view_all` owns nothing (if any web change is needed) | after 1 |
 
 Each later plan is written just before it is handed out, against the code as it is then.
