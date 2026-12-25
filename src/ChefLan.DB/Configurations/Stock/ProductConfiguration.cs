@@ -26,6 +26,8 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         builder.Property(p => p.Unit).HasMaxLength(30).IsRequired();
 
+        builder.Property(p => p.ImageUrl).HasMaxLength(1000);
+
         builder.Property(p => p.SalePriceVnd).HasPrecision(12, 0);
 
         builder.Property(p => p.ShelfLifeDays).HasComment("NULL means no shelf life is tracked");

@@ -129,6 +129,7 @@ internal sealed class ProductService(
         product.SalePriceVnd = Vnd.Normalize(request.SalePriceVnd);
         product.ShelfLifeDays = request.ShelfLifeDays;
         product.TrackStock = request.TrackStock ?? product.TrackStock;
+        product.ImageUrl = string.IsNullOrWhiteSpace(request.ImageUrl) ? null : request.ImageUrl.Trim();
 
         return Result.Success();
     }

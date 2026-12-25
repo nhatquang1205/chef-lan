@@ -159,6 +159,7 @@ Every stock route starts with `/api/v1/stock/` (the BFF forwards it unchanged) a
   `produced` is computed from the approved batches; the stored column is written at close.
 - `products.track_stock = false` (plan 7) refuses **new** entries (`stock.product_not_tracked`); a product already in
   the session stays countable (`StockTracking`), or stock on hand could not be closed.
+- Products have an optional `image_url` (plan 8), for the admin only: session lines and reports do not snapshot it.
 
 Web plumbing both APIs share lives in `ChefLan.Commons/Web`: `GlobalExceptionHandler`, `ResultToActionResultExtensions`,
 `ValidationFilter`, `AddChefLanOpenApi` (title, description and bearer schemes per host). `ConflictException` is in
@@ -572,7 +573,7 @@ collision via `GenerateUnique`.
   that, `1200000.50` was silently 120,000,050 on a vi-VN machine. Never remove it. nginx must allow a
   6 MB body on `/api/` for this.
 - **Uploads go through this API, by decision** (`POST /api/v1/admins/uploads/images|videos`,
-  staff only). **Images** take either the raw image as the request body (Postman: Body -> binary) or
+  images: `courses.manage` or `stock.catalog.manage`, policy `ImageUpload`; videos: `courses.manage`). **Images** take either the raw image as the request body (Postman: Body -> binary) or
   multipart with a `file` field; **videos** take multipart only. Images (JPEG/PNG/WebP input, 15 MB, validated by file *content*, never the
   client's name or type; SVG and HEIC refused) are **re-encoded to WebP on the server** (`IImageProcessor`, adapter `SkiaImageProcessor` in Infrastructure over SkiaSharp + `SkiaSharp.NativeAssets.Linux.NoDependencies`): EXIF orientation applied, longest side capped at 1920 px (never upscaled), quality 82, EXIF/GPS dropped, alpha kept, stored as `images/yyyy/MM/{guid}.webp`. They go to a public **Backblaze B2** bucket (S3-compatible API via AWSSDK.S3, same as wish-list; Bunny is video only) and the response is `{ url, width, height }` of the stored WebP. Images already stored are not converted. The course multipart path (`thumbnailFile`) converts too but stays limited to 6 MB by nginx/`MaxFormRequestBytes`.
   Videos are **streamed**: the controller reads the multipart body with `MultipartReader` (MVC's form

@@ -16,9 +16,11 @@ namespace ChefLan.Courses.API.Controllers.Admin;
 /// File uploads for staff. Both take multipart/form-data; the files end up on Bunny and the
 /// response carries what to store: a CDN URL for an image, a video id for a video.
 /// </summary>
+// The class policy is the floor for every action (nothing here is ever open); class and action policies are AND-ed,
+// so videos (courses.manage, which also meets ImageUpload) stay courses.manage only.
 [ApiController]
 [Route("api/v1/admins/uploads")]
-[Authorize(Policy = Permissions.CoursesManage)]
+[Authorize(Policy = ChefLanPolicies.ImageUpload)]
 [Produces("application/json")]
 public sealed class AdminUploadsController(IMediaUploadService uploads) : ControllerBase
 {
@@ -55,6 +57,7 @@ public sealed class AdminUploadsController(IMediaUploadService uploads) : Contro
     /// The returned <c>videoId</c> goes into a lesson video's <c>externalId</c>.
     /// </summary>
     [HttpPost("videos")]
+    [Authorize(Policy = Permissions.CoursesManage)]
     [DisableFormValueModelBinding]
     [RequestSizeLimit(MaxVideoBytes)]
     [ProducesResponseType(typeof(UploadedVideoResponse), StatusCodes.Status200OK)]

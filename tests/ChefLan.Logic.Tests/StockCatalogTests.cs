@@ -80,6 +80,41 @@ public sealed class StockCatalogTests
     }
 
     [Fact]
+    public async Task Image_url_is_trimmed_and_replaced_by_every_update()
+    {
+        var created = await Products.CreateAsync(Product() with { ImageUrl = "  https://example.com/a.webp " });
+
+        Assert.Equal("https://example.com/a.webp", created.Value.ImageUrl);
+        Assert.Null((await Products.UpdateAsync(created.Value.Id, Product())).Value.ImageUrl);
+
+        await Products.UpdateAsync(created.Value.Id, Product() with { ImageUrl = "https://example.com/b.webp" });
+
+        Assert.Null((await Products.UpdateAsync(created.Value.Id, Product() with { ImageUrl = "   " })).Value.ImageUrl);
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("", true)]
+    [InlineData("http://example.com/a.png", true)]
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData("ftp://x", false)]
+    [InlineData("/images/a.webp", false)]
+    public void Product_image_url_must_be_http(string? url, bool valid) =>
+        Assert.Equal(valid, new ProductRequestValidator().Validate(Product() with { ImageUrl = url }).IsValid);
+
+    [Fact]
+    public void Product_image_url_is_at_most_1000_characters()
+    {
+        const string prefix = "https://example.com/";
+        var validator = new ProductRequestValidator();
+        bool Valid(int length) =>
+            validator.Validate(Product() with { ImageUrl = prefix + new string('a', length - prefix.Length) }).IsValid;
+
+        Assert.True(Valid(1000));
+        Assert.False(Valid(1001));
+    }
+
+    [Fact]
     public async Task List_filters_by_stock_tracking()
     {
         await Products.CreateAsync(Product("ON"));

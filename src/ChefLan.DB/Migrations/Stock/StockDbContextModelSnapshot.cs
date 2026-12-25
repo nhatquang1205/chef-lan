@@ -182,6 +182,11 @@ namespace ChefLan.DB.Migrations.Stock
                         .HasColumnType("bigint")
                         .HasColumnName("deleted_by_user_id");
 
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("image_url");
+
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")

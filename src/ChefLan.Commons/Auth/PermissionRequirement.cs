@@ -20,6 +20,24 @@ public sealed class PermissionAuthorizationHandler : AuthorizationHandler<Permis
     }
 }
 
+/// <summary>Met by holding any one of the codes (an Admin holds them all).</summary>
+public sealed record AnyPermissionRequirement(IReadOnlyList<string> Codes) : IAuthorizationRequirement;
+
+public sealed class AnyPermissionAuthorizationHandler : AuthorizationHandler<AnyPermissionRequirement>
+{
+    protected override Task HandleRequirementAsync(
+        AuthorizationHandlerContext context,
+        AnyPermissionRequirement requirement)
+    {
+        if (requirement.Codes.Any(context.User.HasStaffPermission))
+        {
+            context.Succeed(requirement);
+        }
+
+        return Task.CompletedTask;
+    }
+}
+
 public sealed record StockAccessRequirement : IAuthorizationRequirement;
 
 public sealed class StockAccessAuthorizationHandler : AuthorizationHandler<StockAccessRequirement>

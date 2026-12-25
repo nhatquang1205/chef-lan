@@ -62,6 +62,7 @@ public static class AuthServiceCollectionExtensions
     public static IServiceCollection AddChefLanAuthorization(this IServiceCollection services)
     {
         services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+        services.AddSingleton<IAuthorizationHandler, AnyPermissionAuthorizationHandler>();
         services.AddSingleton<IAuthorizationHandler, StockAccessAuthorizationHandler>();
 
         var builder = services
@@ -88,7 +89,13 @@ public static class AuthServiceCollectionExtensions
                 .AddAuthenticationSchemes(ChefLanAuthSchemes.Internal)
                 .RequireAuthenticatedUser()
                 .RequireClaim(ChefLanClaimTypes.ActorType, TokenActorType.Staff)
-                .AddRequirements(new StockAccessRequirement()));
+                .AddRequirements(new StockAccessRequirement()))
+            .AddPolicy(ChefLanPolicies.ImageUpload, p => p
+                .AddAuthenticationSchemes(ChefLanAuthSchemes.Internal)
+                .RequireAuthenticatedUser()
+                .RequireClaim(ChefLanClaimTypes.ActorType, TokenActorType.Staff)
+                .AddRequirements(new AnyPermissionRequirement(
+                    [Permissions.CoursesManage, Permissions.StockCatalogManage])));
 
         // One policy per permission, named by its code.
         foreach (var permission in Permissions.All)

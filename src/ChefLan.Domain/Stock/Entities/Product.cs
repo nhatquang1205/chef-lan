@@ -21,4 +21,6 @@ public sealed class Product : AuditableSoftDeletableEntity
 
     /// <summary>False keeps the product in the catalog but out of the stock workflow.</summary>
     public bool TrackStock { get; set; } = true;
+
+    public string? ImageUrl { get; set; }
 }

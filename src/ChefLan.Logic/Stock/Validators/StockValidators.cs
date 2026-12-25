@@ -1,4 +1,5 @@
 using ChefLan.Commons.Money;
+using ChefLan.Logic.Abstractions.Validation;
 using ChefLan.Logic.Stock.Contracts;
 using ChefLan.Logic.Stock.Mapping;
 using ChefLan.Logic.Stock.Services;
@@ -41,6 +42,7 @@ internal sealed class ProductRequestValidator : AbstractValidator<ProductRequest
             .LessThan(1_000_000_000_000m);
 
         RuleFor(x => x.ShelfLifeDays).GreaterThan(0).When(x => x.ShelfLifeDays is not null);
+        RuleFor(x => x.ImageUrl).MaximumLength(1000).MustBeHttpUrl();
     }
 }
 

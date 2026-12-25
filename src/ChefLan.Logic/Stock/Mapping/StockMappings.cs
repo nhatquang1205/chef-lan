@@ -20,7 +20,8 @@ internal static class StockMappings
             product.Category is { } category ? new ProductCategoryRef(category.Id, category.Name) : null,
             product.SalePriceVnd,
             product.ShelfLifeDays,
-            product.TrackStock);
+            product.TrackStock,
+            product.ImageUrl);
 
     public static ShiftResponse ToResponse(this Shift shift) =>
         new(

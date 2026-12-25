@@ -110,6 +110,35 @@ public sealed class PermissionPolicyTests
         Assert.Equal([ChefLanAuthSchemes.Internal], policy.AuthenticationSchemes);
     }
 
+    [Theory]
+    [InlineData(Permissions.CoursesManage)]
+    [InlineData(Permissions.StockCatalogManage)]
+    public async Task Either_permission_grants_image_upload(string code) =>
+        Assert.True(await Allowed(Principal(TokenActorType.Staff, ChefLanRoles.Staff, code), ChefLanPolicies.ImageUpload));
+
+    [Fact]
+    public async Task Image_upload_needs_one_of_its_permissions_or_the_admin_role()
+    {
+        Assert.True(await Allowed(Principal(TokenActorType.Staff, ChefLanRoles.Admin), ChefLanPolicies.ImageUpload));
+        Assert.False(await Allowed(
+            Principal(TokenActorType.Staff, ChefLanRoles.Staff, Permissions.StockShiftOperate),
+            ChefLanPolicies.ImageUpload));
+        Assert.False(await Allowed(Principal(TokenActorType.Staff, ChefLanRoles.Staff), ChefLanPolicies.ImageUpload));
+        Assert.False(await Allowed(
+            Principal(TokenActorType.Customer, ChefLanRoles.Admin, Permissions.CoursesManage),
+            ChefLanPolicies.ImageUpload));
+    }
+
+    [Fact]
+    public async Task Image_upload_is_pinned_to_the_internal_scheme()
+    {
+        await using var provider = Services();
+        var policy = provider.GetRequiredService<IOptions<AuthorizationOptions>>().Value
+            .GetPolicy(ChefLanPolicies.ImageUpload)!;
+
+        Assert.Equal([ChefLanAuthSchemes.Internal], policy.AuthenticationSchemes);
+    }
+
     [Fact]
     public void Current_user_permissions()
     {

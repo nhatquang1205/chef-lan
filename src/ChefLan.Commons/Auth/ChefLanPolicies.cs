@@ -21,6 +21,11 @@ public static class ChefLanPolicies
     /// <summary>Internal scheme, Staff actor, Admin or any stock.* permission. For reading the stock catalog.</summary>
     public const string StockAccess = "StockAccess";
 
+    /// <summary>
+    /// Internal scheme, Staff actor, Admin or either courses.manage or stock.catalog.manage. For image uploads.
+    /// </summary>
+    public const string ImageUpload = "ImageUpload";
+
     /// <summary>Customer scheme, Customer actor.</summary>
     public const string CustomerOnly = "CustomerOnly";
 }

@@ -1,3 +1,4 @@
+using ChefLan.Logic.Abstractions.Validation;
 using ChefLan.Logic.Courses.Contracts.Requests;
 using FluentValidation;
 
