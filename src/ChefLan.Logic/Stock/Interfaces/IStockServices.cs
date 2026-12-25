@@ -16,7 +16,11 @@ public interface IProductCategoryService
 
 public interface IProductService
 {
-    Task<IReadOnlyList<ProductResponse>> ListAsync(string? search, long? categoryId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<ProductResponse>> ListAsync(
+        string? search,
+        long? categoryId,
+        bool? trackStock,
+        CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<string>> ListUnitsAsync(CancellationToken cancellationToken = default);
 

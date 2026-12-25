@@ -30,6 +30,9 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 
         builder.Property(p => p.ShelfLifeDays).HasComment("NULL means no shelf life is tracked");
 
+        // The sentinel makes EF send false instead of letting the column default replace it.
+        builder.Property(p => p.TrackStock).HasDefaultValue(true).HasSentinel(true);
+
         builder.Property(p => p.IsDeleted).HasDefaultValue(false);
 
         builder.HasOne(p => p.Category)

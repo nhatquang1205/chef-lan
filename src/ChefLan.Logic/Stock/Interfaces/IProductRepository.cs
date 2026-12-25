@@ -4,8 +4,12 @@ namespace ChefLan.Logic.Stock.Interfaces;
 
 public interface IProductRepository
 {
-    /// <summary>In catalog order, with the category loaded. <paramref name="search"/> matches name or code.</summary>
-    Task<IReadOnlyList<Product>> ListAsync(string? search, long? categoryId, CancellationToken cancellationToken = default);
+    /// <summary>In catalog order, with the category loaded. <paramref name="search"/> matches name or code; null filters are ignored.</summary>
+    Task<IReadOnlyList<Product>> ListAsync(
+        string? search,
+        long? categoryId,
+        bool? trackStock,
+        CancellationToken cancellationToken = default);
 
     /// <summary>With the category loaded.</summary>
     Task<Product?> GetByIdAsync(long id, CancellationToken cancellationToken = default);

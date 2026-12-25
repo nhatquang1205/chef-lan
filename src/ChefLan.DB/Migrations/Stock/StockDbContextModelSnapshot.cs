@@ -204,6 +204,12 @@ namespace ChefLan.DB.Migrations.Stock
                         .HasColumnName("shelf_life_days")
                         .HasComment("NULL means no shelf life is tracked");
 
+                    b.Property<bool>("TrackStock")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("track_stock");
+
                     b.Property<string>("Unit")
                         .IsRequired()
                         .HasMaxLength(30)

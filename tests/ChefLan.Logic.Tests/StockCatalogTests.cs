@@ -5,6 +5,7 @@ using ChefLan.Logic.Abstractions;
 using ChefLan.Logic.Stock.Contracts;
 using ChefLan.Logic.Stock.Errors;
 using ChefLan.Logic.Stock.Interfaces;
+using ChefLan.Logic.Stock.Queries;
 using ChefLan.Logic.Stock.Services;
 using ChefLan.Logic.Stock.Validators;
 
@@ -62,6 +63,34 @@ public sealed class StockCatalogTests
         Assert.Equal(StockErrors.ProductCodeTaken, (await Products.UpdateAsync(other.Value.Id, Product("BM01"))).Error);
         Assert.True((await Products.UpdateAsync(other.Value.Id, Product("BM02"))).IsSuccess);
         Assert.Equal("SP000001", (await Products.CreateAsync(Product())).Value.Code);
+    }
+
+    [Fact]
+    public async Task Products_are_tracked_by_default_and_an_omitted_flag_is_kept()
+    {
+        var created = await Products.CreateAsync(Product());
+
+        Assert.True(created.Value.TrackStock);
+
+        var off = await Products.UpdateAsync(created.Value.Id, Product() with { TrackStock = false });
+        var renamed = await Products.UpdateAsync(created.Value.Id, Product(name: "Baguette"));
+
+        Assert.Equal((false, false), (off.Value.TrackStock, renamed.Value.TrackStock));
+        Assert.True((await Products.UpdateAsync(created.Value.Id, Product() with { TrackStock = true })).Value.TrackStock);
+    }
+
+    [Fact]
+    public async Task List_filters_by_stock_tracking()
+    {
+        await Products.CreateAsync(Product("ON"));
+        await Products.CreateAsync(Product("OFF") with { TrackStock = false });
+
+        async Task<IEnumerable<string>> Codes(bool? trackStock) =>
+            (await Products.ListAsync(null, null, trackStock)).Select(p => p.Code);
+
+        Assert.Equal(["ON"], await Codes(true));
+        Assert.Equal(["OFF"], await Codes(false));
+        Assert.Equal(["ON", "OFF"], await Codes(null));
     }
 
     [Fact]
@@ -207,8 +236,9 @@ internal sealed class FakeStock : IProductRepository, IUnitOfWork
     public Task<Result<T>> InTransactionAsync<T>(Func<Task<Result<T>>> work, CancellationToken cancellationToken = default) =>
         work();
 
-    public Task<IReadOnlyList<Product>> ListAsync(string? search, long? categoryId, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<Product>>(Items);
+    public Task<IReadOnlyList<Product>> ListAsync(string? search, long? categoryId, bool? trackStock, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Product>>(
+            trackStock is null ? Items : Items.AsQueryable().WithTrackStock(trackStock.Value).ToList());
 
     public Task<Product?> GetByIdAsync(long id, CancellationToken cancellationToken = default) =>
         Task.FromResult(Items.FirstOrDefault(p => p.Id == id));

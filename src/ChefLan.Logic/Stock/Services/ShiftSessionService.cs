@@ -84,13 +84,9 @@ internal sealed class ShiftSessionService(
         var catalog = await LookupAsync(counts.Select(c => c.ProductId), cancellationToken);
         var onHandover = previous?.Lines.Select(l => l.ProductId).ToHashSet() ?? [];
 
-        foreach (var count in counts)
+        if (CheckNewEntries(counts.Select(c => c.ProductId), onHandover, catalog) is { } refused)
         {
-            if (!onHandover.Contains(count.ProductId)
-                && !(catalog.TryGetValue(count.ProductId, out var product) && !product.IsDeleted))
-            {
-                return StockErrors.UnknownProduct(count.ProductId);
-            }
+            return refused;
         }
 
         var now = clock.UtcNow;
@@ -171,13 +167,9 @@ internal sealed class ShiftSessionService(
         var inSession = session.Lines.Select(l => l.ProductId).Union(approved.Select(b => b.ProductId)).ToHashSet();
         var catalog = await LookupAsync(requested.Union(inSession), cancellationToken);
 
-        foreach (var productId in requested)
+        if (CheckNewEntries(requested, inSession, catalog) is { } refused)
         {
-            if (!inSession.Contains(productId)
-                && !(catalog.TryGetValue(productId, out var product) && !product.IsDeleted))
-            {
-                return StockErrors.UnknownProduct(productId);
-            }
+            return refused;
         }
 
         var missing = ShiftLedger.MissingCounts(session, approved, lines, catalog);
@@ -221,6 +213,31 @@ internal sealed class ShiftSessionService(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return session.ToResponse(approved);
+    }
+
+    /// <summary>Products already in the session always pass; any other must exist, not be deleted and be tracked.</summary>
+    private static Error? CheckNewEntries(
+        IEnumerable<long> productIds,
+        IReadOnlySet<long> inSession,
+        IReadOnlyDictionary<long, Product> catalog)
+    {
+        foreach (var productId in productIds)
+        {
+            var alreadyThere = inSession.Contains(productId);
+            var product = catalog.GetValueOrDefault(productId);
+
+            if (!alreadyThere && product is not { IsDeleted: false })
+            {
+                return StockErrors.UnknownProduct(productId);
+            }
+
+            if (product is not null && !StockTracking.Accepts(product, alreadyThere))
+            {
+                return StockErrors.ProductNotTracked(product.Code);
+            }
+        }
+
+        return null;
     }
 
     private async Task<SessionResponse> ToResponseAsync(ShiftSession session, CancellationToken cancellationToken) =>

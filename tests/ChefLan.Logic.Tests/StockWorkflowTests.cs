@@ -265,6 +265,71 @@ public sealed class StockWorkflowTests
         Assert.Equal(StockErrors.NoOpenSession, (await Approve((await Bake(_bread, 1)).Id)).Error);
     }
 
+    private void StopTracking(long product) => _catalog.Items.Single(p => p.Id == product).TrackStock = false;
+
+    [Fact]
+    public async Task An_untracked_product_gets_no_new_batch_but_a_waiting_one_stays_usable()
+    {
+        var waiting = await Bake(_bread, 5);
+        var other = await Bake(_cake, 1);
+        StopTracking(_bread);
+
+        var created = await Batches.CreateAsync(new(_bread, 1, null), Baker);
+
+        Assert.Equal(("stock.product_not_tracked", ErrorType.Validation), (created.Error.Code, created.Error.Type));
+        Assert.Contains("BM", created.Error.Message);
+        Assert.Equal("stock.product_not_tracked", (await Batches.UpdateAsync(other.Id, new(_bread, 1, null), Baker)).Error.Code);
+        Assert.Equal(6, (await Batches.UpdateAsync(waiting.Id, new(_bread, 6, null), Baker)).Value.Quantity);
+
+        await TakeOver(_morning);
+
+        Assert.True((await Approve(waiting.Id)).IsSuccess);
+    }
+
+    [Fact]
+    public async Task An_untracked_product_is_refused_in_counts_lines_and_waste_unless_already_in_the_session()
+    {
+        StopTracking(_cake);
+
+        var first = await Sessions.TakeOverAsync(new(_morning, [new(_cake, 1)]), Seller);
+        Assert.Equal("stock.product_not_tracked", first.Error.Code);
+
+        var session = await TakeOver(_morning, (_bread, 3));
+
+        Assert.Equal("stock.product_not_tracked", (await Close(session.Id, [new(_bread, 0, 3), new(_cake, 1, 0)])).Error.Code);
+        Assert.Equal(
+            "stock.product_not_tracked",
+            (await Close(session.Id, [new(_bread, 0, 3)], new WasteRequest(_cake, 1, WasteReason.Other, null))).Error.Code);
+
+        await Close(session.Id, [new(_bread, 0, 3)]);
+
+        Assert.Equal(
+            "stock.product_not_tracked",
+            (await Sessions.TakeOverAsync(new(_evening, [new(_cake, 0)]), NextSeller)).Error.Code);
+    }
+
+    [Fact]
+    public async Task A_product_switched_off_mid_shift_can_still_be_counted()
+    {
+        var session = await TakeOver(_morning, (_bread, 3));
+        var batch = await Bake(_cake, 2);
+        await Approve(batch.Id);
+        StopTracking(_bread);
+        StopTracking(_cake);
+
+        var closed = await Close(
+            session.Id,
+            [new(_bread, 1, 2), new(_cake, 0, 2)],
+            new WasteRequest(_cake, 1, WasteReason.Damaged, null));
+
+        Assert.True(closed.IsSuccess);
+        Assert.True((await Close(session.Id, [new(_bread, 1, 2), new(_cake, 0, 2)])).IsSuccess);
+
+        var next = await TakeOver(_evening, (_bread, 1));
+
+        Assert.Equal(1, Line(next, _bread).Opening);
+    }
+
     [Fact]
     public async Task Summary_covers_locked_sessions_and_differences_name_the_three_kinds()
     {

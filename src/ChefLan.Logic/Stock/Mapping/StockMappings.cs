@@ -19,7 +19,8 @@ internal static class StockMappings
             product.Unit,
             product.Category is { } category ? new ProductCategoryRef(category.Id, category.Name) : null,
             product.SalePriceVnd,
-            product.ShelfLifeDays);
+            product.ShelfLifeDays,
+            product.TrackStock);
 
     public static ShiftResponse ToResponse(this Shift shift) =>
         new(

@@ -18,4 +18,7 @@ public sealed class Product : AuditableSoftDeletableEntity
     public decimal SalePriceVnd { get; set; }
 
     public int? ShelfLifeDays { get; set; }
+
+    /// <summary>False keeps the product in the catalog but out of the stock workflow.</summary>
+    public bool TrackStock { get; set; } = true;
 }

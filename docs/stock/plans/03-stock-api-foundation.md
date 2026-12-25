@@ -10,7 +10,7 @@ the shifts of a day. This plan builds the empty API and that catalog. See [../sp
 | API | New `src/ChefLan.Stock.API` (local port 5061), on the same inner projects. Internal only: the admin reaches it through the BFF, which forwards `/api/v1/stock/**` **unchanged**, so every route starts with `/api/v1/stock/` |
 | Data | `StockDbContext` in `ChefLan.DB`, schema `stock`, own migrations history table `stock.__ef_migrations_history`, same database and connection string (`ConnectionStrings:ChefLanDb`) |
 | Auth | Staff (`Internal`) JWT only. The stock API must not need the customer signing key |
-| Product | Name, code, unit, optional category, sale price (VND), optional shelf life in days |
+| Product | Name, code, unit, optional category, sale price (VND), optional shelf life in days, `trackStock` (default true, [plan 7](07-track-stock-flag.md)) |
 | Unit | Free text per product (one unit per product, no conversion). The form suggests units already used |
 | Code | Required and unique among live products. Left empty: generated as `SP000001`, `SP000002`, ... like KiotViet. Editable |
 | Shifts | Name, start time, end time, all within one day (end after start, no overlap between live shifts). Every day has the same shifts, ordered by start time |
@@ -94,9 +94,9 @@ the shifts of a day. This plan builds the empty API and that catalog. See [../sp
 | POST | `/api/v1/stock/product-categories` | `stock.catalog.manage` | `{ name, sortOrder }` -> 201 |
 | PUT | `/api/v1/stock/product-categories/{id}` | `stock.catalog.manage` | `{ name, sortOrder }` -> 200 |
 | DELETE | `/api/v1/stock/product-categories/{id}` | `stock.catalog.manage` | 204 / 409 `stock.category_in_use` |
-| GET | `/api/v1/stock/products?q=&categoryId=` | `StockAccess` | `[ProductResponse]`, not paged (a shop has a few hundred at most), by category sortOrder, category name, product name; uncategorised last |
+| GET | `/api/v1/stock/products?q=&categoryId=&trackStock=` | `StockAccess` | `[ProductResponse]`, not paged (a shop has a few hundred at most), by category sortOrder, category name, product name; uncategorised last |
 | GET | `/api/v1/stock/products/{id}` | `StockAccess` | `ProductResponse` |
-| POST | `/api/v1/stock/products` | `stock.catalog.manage` | `{ code?, name, unit, categoryId?, salePriceVnd, shelfLifeDays? }` -> 201 |
+| POST | `/api/v1/stock/products` | `stock.catalog.manage` | `{ code?, name, unit, categoryId?, salePriceVnd, shelfLifeDays?, trackStock? }` -> 201 |
 | PUT | `/api/v1/stock/products/{id}` | `stock.catalog.manage` | same body (code empty = keep the current one) -> 200 |
 | DELETE | `/api/v1/stock/products/{id}` | `stock.catalog.manage` | 204 (soft) |
 | GET | `/api/v1/stock/products/units` | `StockAccess` | `string[]`: distinct units of live products, for the form's suggestions |
@@ -107,7 +107,7 @@ the shifts of a day. This plan builds the empty API and that catalog. See [../sp
 
    Responses:
    - `ProductCategoryResponse { id, name, sortOrder, productCount }`
-   - `ProductResponse { id, code, name, unit, category: { id, name } | null, salePriceVnd, shelfLifeDays }`
+   - `ProductResponse { id, code, name, unit, category: { id, name } | null, salePriceVnd, shelfLifeDays, trackStock }`
    - `ShiftResponse { id, name, startTime, endTime }` (times as `"HH:mm"`)
 
 9. **Tests** `tests/ChefLan.Logic.Tests` (fakes):

@@ -20,8 +20,9 @@ public sealed class ProductsController(IProductService products) : ControllerBas
     public async Task<ActionResult<IReadOnlyList<ProductResponse>>> List(
         [FromQuery] string? q,
         [FromQuery] long? categoryId,
+        [FromQuery] bool? trackStock,
         CancellationToken cancellationToken) =>
-        Ok(await products.ListAsync(q, categoryId, cancellationToken));
+        Ok(await products.ListAsync(q, categoryId, trackStock, cancellationToken));
 
     [HttpGet("units")]
     [ProducesResponseType(typeof(IReadOnlyList<string>), StatusCodes.Status200OK)]

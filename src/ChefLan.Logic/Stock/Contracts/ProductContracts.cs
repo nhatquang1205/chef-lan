@@ -1,13 +1,17 @@
 namespace ChefLan.Logic.Stock.Contracts;
 
-/// <summary>An empty <c>Code</c> generates one on create and keeps the current one on update.</summary>
+/// <summary>
+/// An empty <c>Code</c> generates one on create and keeps the current one on update. An omitted <c>TrackStock</c> is
+/// true on create and unchanged on update.
+/// </summary>
 public sealed record ProductRequest(
     string? Code,
     string Name,
     string Unit,
     long? CategoryId,
     decimal SalePriceVnd,
-    int? ShelfLifeDays);
+    int? ShelfLifeDays,
+    bool? TrackStock = null);
 
 public sealed record ProductCategoryRef(long Id, string Name);
 
@@ -18,4 +22,5 @@ public sealed record ProductResponse(
     string Unit,
     ProductCategoryRef? Category,
     decimal SalePriceVnd,
-    int? ShelfLifeDays);
+    int? ShelfLifeDays,
+    bool TrackStock);

@@ -84,6 +84,11 @@ Line semantics: while a session is **Open**, `produced` is the live sum of its a
 `handoverCounted ?? counted` and `variance` = `finalCounted - expected` (final). `lines` holds every product with opening
 stock or any activity; other products have no line.
 
+Products with `trackStock: false` ([plan 7](07-track-stock-flag.md)): `ProductResponse.trackStock` says so, and a new
+batch, a batch changed to it, a take-over count, a close line or a waste entry for it is 400
+`stock.product_not_tracked`, unless the product is already part of that session (for a take-over count, has a line in
+the closed one). Waiting batches can still be approved, edited or deleted.
+
 ### Batches
 
 | Method and route | Permission | Body / query | Answer |

@@ -28,6 +28,9 @@ public static class StockErrors
     public static Error UnknownProduct(long id) =>
         Error.Validation("stock.unknown_product", $"Product {id} does not exist.");
 
+    public static Error ProductNotTracked(string code) =>
+        Error.Validation("stock.product_not_tracked", $"Product {code} is not stock-tracked.");
+
     public static Error CountMissing(IEnumerable<string> codes) =>
         Error.Validation("stock.count_missing", $"Count these products: {string.Join(", ", codes)}.");
 

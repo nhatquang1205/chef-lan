@@ -51,3 +51,35 @@ replaces it), so the product stays in the catalog; for now it is simply left out
 - Implementation notes added here.
 
 ## Implementation notes
+
+**Built as planned.** Migration `20261225040936_ProductTrackStock`: one `ADD COLUMN track_stock boolean NOT NULL DEFAULT
+TRUE`. Additive (it has a default), so backwards-compatible for one release.
+
+**Files**
+
+- `Domain/Stock/Entities/Product.cs`, `DB/Configurations/Stock/ProductConfiguration.cs`, the migration and snapshot.
+- Logic `Stock/`: `Services/StockTracking` (new helper), `BatchService`, `ShiftSessionService` (the take-over and close
+  product checks share `CheckNewEntries`), `ProductService`, `ProductContracts`, `StockMappings`,
+  `ProductQueryExtensions.WithTrackStock`, `StockErrors`, the product repository and service interfaces.
+- `ProductRepository`, `ProductsController` (`?trackStock=`).
+- Tests: `StockCatalogTests`, `StockWorkflowTests`; docs: plans 3 and 4, spec, CLAUDE.md.
+
+**Details and differences**
+
+- `HasSentinel(true)` next to `HasDefaultValue(true)`, so EF sends `false` on insert instead of leaving the column
+  default to apply.
+- "Already in the session" does not apply to batches (a waiting batch is in no session): the only exception there is a
+  batch that keeps its own product.
+- Stock of a switched-off product is still carried into the next shift and must be counted until it reaches 0.
+
+**Verified** (2026-12-25, local)
+
+- `dotnet build ChefLan.slnx -c Release -warnaserror`: 0 warnings. `dotnet test tests/ChefLan.Logic.Tests`: 186 pass.
+- `make stock-migrate` on the local `cheflan` database (the existing product is tracked); `make stock-script` succeeds
+  and runs a second time without error.
+- Through the BFF on a throwaway database `cheflan_be7` (dropped afterwards), as the seed Admin: create without
+  `trackStock` (true) and with `false`; update without the field keeps `false`; the filter returns each set; 400
+  `stock.product_not_tracked` for a new batch, a batch changed to it, a take-over count, a close line and waste; a
+  product switched off with opening stock is still required at close and can be counted.
+
+**Not verified**: nothing against a deployed environment.

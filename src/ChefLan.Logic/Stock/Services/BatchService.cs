@@ -157,6 +157,12 @@ internal sealed class BatchService(
             return Result.Failure(StockErrors.UnknownProduct(request.ProductId));
         }
 
+        // A waiting batch may still be edited after its product is switched off.
+        if (!StockTracking.Accepts(product, alreadyThere: batch.ProductId == product.Id))
+        {
+            return Result.Failure(StockErrors.ProductNotTracked(product.Code));
+        }
+
         batch.ProductId = product.Id;
         batch.ProductCode = product.Code;
         batch.ProductName = product.Name;

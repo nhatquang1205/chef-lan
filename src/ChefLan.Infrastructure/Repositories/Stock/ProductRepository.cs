@@ -12,6 +12,7 @@ internal sealed class ProductRepository(StockDbContext context) : IProductReposi
     public async Task<IReadOnlyList<Product>> ListAsync(
         string? search,
         long? categoryId,
+        bool? trackStock,
         CancellationToken cancellationToken = default)
     {
         var query = context.Products.AsNoTracking().Include(p => p.Category).AsQueryable();
@@ -19,6 +20,11 @@ internal sealed class ProductRepository(StockDbContext context) : IProductReposi
         if (categoryId is not null)
         {
             query = query.Where(p => p.CategoryId == categoryId);
+        }
+
+        if (trackStock is not null)
+        {
+            query = query.WithTrackStock(trackStock.Value);
         }
 
         if (search is not null)

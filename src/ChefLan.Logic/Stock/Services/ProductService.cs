@@ -17,9 +17,10 @@ internal sealed class ProductService(
     public async Task<IReadOnlyList<ProductResponse>> ListAsync(
         string? search,
         long? categoryId,
+        bool? trackStock,
         CancellationToken cancellationToken = default) =>
         (await products.ListAsync(
-            string.IsNullOrWhiteSpace(search) ? null : search.Trim(), categoryId, cancellationToken))
+            string.IsNullOrWhiteSpace(search) ? null : search.Trim(), categoryId, trackStock, cancellationToken))
             .Select(p => p.ToResponse())
             .ToList();
 
@@ -127,6 +128,7 @@ internal sealed class ProductService(
         product.Category = category;
         product.SalePriceVnd = Vnd.Normalize(request.SalePriceVnd);
         product.ShelfLifeDays = request.ShelfLifeDays;
+        product.TrackStock = request.TrackStock ?? product.TrackStock;
 
         return Result.Success();
     }

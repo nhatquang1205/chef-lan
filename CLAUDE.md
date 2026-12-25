@@ -157,6 +157,8 @@ Every stock route starts with `/api/v1/stock/` (the BFF forwards it unchanged) a
   columns, never the catalog or `identity`.
 - A batch counts in the session that is open when it is **approved**, not when it was baked. While a session is open its
   `produced` is computed from the approved batches; the stored column is written at close.
+- `products.track_stock = false` (plan 7) refuses **new** entries (`stock.product_not_tracked`); a product already in
+  the session stays countable (`StockTracking`), or stock on hand could not be closed.
 
 Web plumbing both APIs share lives in `ChefLan.Commons/Web`: `GlobalExceptionHandler`, `ResultToActionResultExtensions`,
 `ValidationFilter`, `AddChefLanOpenApi` (title, description and bearer schemes per host). `ConflictException` is in
