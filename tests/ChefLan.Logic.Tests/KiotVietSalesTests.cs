@@ -31,10 +31,24 @@ public sealed class KiotVietSalesTests
     private Task Run() => Sync.RunOnceAsync();
 
     private decimal Daily(string code, DateOnly? date = null) =>
-        _store.Daily.GetValueOrDefault((date ?? Today, code))?.Quantity ?? 0;
+        _store.Sum(i => i.BusinessDate == (date ?? Today)).SingleOrDefault(l => l.KiotVietCode == code)?.Quantity ?? 0;
 
     private decimal InSession(long session, string code) =>
-        _store.SessionSales.GetValueOrDefault((session, code))?.Quantity ?? 0;
+        _store.Sum(i => i.SessionId == session).SingleOrDefault(l => l.KiotVietCode == code)?.Quantity ?? 0;
+
+    /// <summary>An invoice already counted, with these lines.</summary>
+    private void Sold(long id, DateTime at, params (string Code, string Name, decimal Quantity)[] lines)
+    {
+        _store.Counted[id] = new KiotVietCountedInvoice
+        {
+            InvoiceId = id, PurchasedAt = at, BusinessDate = DateOnly.FromDateTime(at.AddHours(7)), LinesStored = true,
+        };
+
+        foreach (var (code, name, quantity) in lines)
+        {
+            _store.Lines[(id, code)] = new KiotVietSoldLine(code, name, quantity);
+        }
+    }
 
     private void OpenSession(long id, DateTime openedAt, DateTime? closedAt = null) =>
         _store.Sessions.Add(new ShiftSession { Id = id, OpenedAt = openedAt, ClosedAt = closedAt });
@@ -83,7 +97,9 @@ public sealed class KiotVietSalesTests
         Assert.Equal(1.5m, Daily("SP000006"));
         Assert.Equal(1m, Daily("SP000015"));
         Assert.Equal(1.5m, InSession(1, "SP000006"));
-        Assert.Equal(2, _store.Daily.Count);
+        Assert.Equal(2, _store.Lines.Count);
+        Assert.Equal(1.5m, _store.Lines[(11, "SP000006")].Quantity);
+        Assert.True(_store.Counted[11].LinesStored);
         Assert.DoesNotContain(_log.Entries, e => e.Message.Contains("rounded"));
     }
 
@@ -95,13 +111,13 @@ public sealed class KiotVietSalesTests
         await Run();
 
         Assert.Equal(0.124m, Daily("CF"));
-        Assert.Equal("CF", Assert.Single(_store.Daily).Value.KiotVietCode);
+        Assert.Equal("CF", Assert.Single(_store.Lines).Value.KiotVietCode);
         Assert.Contains(_log.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("rounded"));
         Assert.DoesNotContain(_log.Entries, e => e.Level == LogLevel.Error);
     }
 
     [Fact]
-    public async Task A_cancelled_half_is_subtracted_as_a_half()
+    public async Task A_cancelled_half_drops_out_as_a_half()
     {
         OpenSession(1, At(6, 0));
         _kiotViet.Add(11, At(8, 0), ("SP000015", 0.5m));
@@ -124,7 +140,7 @@ public sealed class KiotVietSalesTests
         await Run();
 
         Assert.Equal(2, Daily("SP000006"));
-        Assert.Empty(_store.SessionSales);
+        Assert.Equal(0, InSession(1, "SP000006"));
         Assert.Null(_store.Counted[11].SessionId);
     }
 
@@ -192,12 +208,12 @@ public sealed class KiotVietSalesTests
         await Run();
 
         Assert.Empty(_store.Counted);
-        Assert.Empty(_store.Daily);
+        Assert.Empty(_store.Lines);
         Assert.Null(_store.State!.FailingSince);
     }
 
     [Fact]
-    public async Task A_cancellation_is_subtracted_once_from_the_stored_day_and_session()
+    public async Task A_cancellation_marks_the_invoice_once_keeps_its_lines_and_leaves_the_sums()
     {
         OpenSession(1, At(6, 0), At(9, 0));
         _kiotViet.Add(11, At(8, 0), ("SP000006", 2));
@@ -206,28 +222,87 @@ public sealed class KiotVietSalesTests
 
         OpenSession(2, At(9, 0));
         _kiotViet.Cancel(11);
+        var cancelledAt = _clock.UtcNow;
         await Run();
+        _clock.UtcNow = At(10, 5);
         await Run();
 
         Assert.Equal(5, Daily("SP000006"));
         Assert.Equal(5, InSession(1, "SP000006"));
         Assert.Equal(0, InSession(2, "SP000006"));
-        Assert.Equal(_clock.UtcNow, _store.Counted[11].CancelledAt);
+        Assert.Equal(cancelledAt, _store.Counted[11].CancelledAt);
+        Assert.Equal(2, _store.Lines[(11, "SP000006")].Quantity);
+        var sold = await _store.SumSoldAsync(At(0, 0), At(23, 0));
+        Assert.Equal(5, Assert.Single(sold).Quantity);
     }
 
     [Fact]
-    public async Task A_cancellation_never_goes_below_zero()
+    public async Task An_invoice_listed_as_cancelled_is_not_marked_unless_its_detail_says_so()
     {
-        OpenSession(1, At(6, 0));
         _kiotViet.Add(11, At(8, 0), ("SP000006", 2));
         await Run();
 
-        _kiotViet.Cancel(11);
-        _kiotViet.Invoices[11].Lines = [("SP000006", 9)];
+        _kiotViet.Invoices[11].ListStatus = 2;
         await Run();
 
-        Assert.Equal(0, Daily("SP000006"));
-        Assert.Equal(0, InSession(1, "SP000006"));
+        Assert.Null(_store.Counted[11].CancelledAt);
+    }
+
+    [Fact]
+    public async Task Invoices_without_lines_get_them_oldest_first_at_most_50_a_run()
+    {
+        for (var id = 1; id <= 60; id++)
+        {
+            var at = At(8, 0).AddMinutes(id);
+            _kiotViet.Add(id, at, ("A", 1));
+            _store.Counted[id] = new KiotVietCountedInvoice { InvoiceId = id, PurchasedAt = at, BusinessDate = Today };
+        }
+
+        await Run();
+
+        Assert.Equal(50, _kiotViet.DetailCalls);
+        Assert.Equal(50, Daily("A"));
+        Assert.Equal(Enumerable.Range(51, 10), _store.Counted.Values.Where(i => !i.LinesStored).Select(i => (int)i.InvoiceId).Order());
+
+        await Run();
+
+        Assert.Equal(60, _kiotViet.DetailCalls);
+        Assert.Equal(60, Daily("A"));
+
+        await Run();
+
+        Assert.Equal(60, _kiotViet.DetailCalls);
+    }
+
+    [Fact]
+    public async Task A_cancelled_invoice_without_lines_is_marked_without_a_call()
+    {
+        _store.Counted[11] = new KiotVietCountedInvoice { InvoiceId = 11, PurchasedAt = At(8, 0), CancelledAt = At(9, 0) };
+
+        await Run();
+
+        Assert.True(_store.Counted[11].LinesStored);
+        Assert.Equal(0, _kiotViet.DetailCalls);
+        Assert.Empty(_store.Lines);
+    }
+
+    [Fact]
+    public async Task A_failure_while_filling_in_lines_is_recorded_and_retried()
+    {
+        _kiotViet.Add(11, At(8, 0), ("A", 1));
+        _store.Counted[11] = new KiotVietCountedInvoice { InvoiceId = 11, PurchasedAt = At(8, 0), BusinessDate = Today };
+        _kiotViet.FailingDetail = 11;
+
+        await Run();
+
+        Assert.False(_store.Counted[11].LinesStored);
+        Assert.NotNull(_store.State!.FailingSince);
+
+        _kiotViet.FailingDetail = null;
+        await Run();
+
+        Assert.True(_store.Counted[11].LinesStored);
+        Assert.Equal(1, Daily("A"));
     }
 
     [Fact]
@@ -239,7 +314,7 @@ public sealed class KiotVietSalesTests
         await Run();
 
         Assert.Empty(_store.Counted);
-        Assert.Empty(_store.Daily);
+        Assert.Empty(_store.Lines);
         Assert.Equal(0, _kiotViet.DetailCalls);
     }
 
@@ -361,59 +436,109 @@ public sealed class KiotVietSalesTests
         Assert.Equal(2, Errors());
     }
 
-    [Fact]
-    public async Task Ids_older_than_60_days_are_forgotten()
-    {
-        foreach (var (id, days) in new[] { (1L, 61), (2L, 59) })
-        {
-            _store.Counted[id] = new KiotVietCountedInvoice { InvoiceId = id, PurchasedAt = _clock.UtcNow.AddDays(-days) };
-        }
-
-        await Sync.CleanUpAsync();
-
-        Assert.Equal([2L], _store.Counted.Keys);
-    }
-
-    [Fact]
-    public async Task Sales_are_totalled_searched_without_accents_and_sorted()
+    /// <summary>A service over a catalog of one product, code SP1, in category 1.</summary>
+    private async Task<KiotVietSalesService> ServiceAsync()
     {
         var catalog = new FakeStock();
         catalog.Add(new Product
         {
-            Code = "SP1", KiotVietCode = "SP1", Name = "Sourdough", Unit = "cái",
+            Code = "SP1", KiotVietCode = "SP1", Name = "Sourdough", Unit = "cái", CategoryId = 1,
             Category = new ProductCategory { Name = "Bánh mì" },
         });
         await catalog.SaveChangesAsync();
 
-        void Day(int back, string code, string name, decimal quantity) =>
-            _store.Daily[(Today.AddDays(-back), code)] = new KiotVietDailySale
-            {
-                BusinessDate = Today.AddDays(-back), KiotVietCode = code, ProductName = name, Quantity = quantity,
-            };
+        return new KiotVietSalesService(_store, catalog, new FakeWorkflow(), new Settings(true), _clock);
+    }
 
-        Day(1, "SP1", "Bánh cũ", 2);
-        Day(0, "SP1", "Bánh đậu", 3);
-        Day(0, "SP2", "Bánh bao", 9);
-        Day(0, "SP3", "Bánh huỷ", 0);
-
-        var service = new KiotVietSalesService(_store, catalog, new FakeWorkflow(), new Settings(true), _clock);
+    [Fact]
+    public async Task Sales_are_totalled_named_searched_without_accents_and_sorted()
+    {
+        var service = await ServiceAsync();
+        Sold(1, At(8, 0).AddDays(-1), ("SP1", "Bánh cũ", 2), ("SP2", "Bánh bao cũ", 1));
+        Sold(2, At(8, 0), ("SP1", "Bánh đậu", 3), ("SP2", "Bánh bao", 8));
 
         var all = await service.GetSalesAsync(new() { From = Today.AddDays(-1) });
         Assert.Equal(["SP2", "SP1"], all.Items.Select(i => i.KiotVietCode));
         Assert.Equal(14, all.TotalQuantity);
         Assert.Equal(("Bánh đậu", 5, "Bánh mì"), (all.Items[1].Name, all.Items[1].Quantity, all.Items[1].CategoryName));
+        Assert.Equal("Bánh bao", all.Items[0].Name);
         Assert.NotNull(all.Items[1].ProductId);
         Assert.Null(all.Items[0].ProductId);
 
-        var found = await service.GetSalesAsync(new() { From = Today.AddDays(-1), Q = "BANH DAU" });
-        Assert.Equal(("SP1", 5), (Assert.Single(found.Items).KiotVietCode, found.TotalQuantity));
-        Assert.Equal("SP2", Assert.Single((await service.GetSalesAsync(new() { Q = "sp2" })).Items).KiotVietCode);
+        var found = await service.GetSalesAsync(new() { From = Today.AddDays(-1), Q = "BANH BAO" });
+        Assert.Equal(("SP2", 9), (Assert.Single(found.Items).KiotVietCode, found.TotalQuantity));
+        Assert.Equal("SP1", Assert.Single((await service.GetSalesAsync(new() { Q = "banh dau" })).Items).KiotVietCode);
+        Assert.Empty((await service.GetSalesAsync(new() { Q = "sourd" })).Items);
         Assert.Empty((await service.GetSalesAsync(new() { Q = "%" })).Items);
 
         var today = await service.GetSalesAsync(new());
-        Assert.Equal(12, today.TotalQuantity);
+        Assert.Equal(11, today.TotalQuantity);
         Assert.True(today.Sync.Enabled);
         Assert.False(today.Sync.Failing);
+    }
+
+    [Fact]
+    public async Task A_time_span_includes_its_start_and_excludes_its_end()
+    {
+        var service = await ServiceAsync();
+        Sold(1, At(5, 59), ("A", "A", 1));
+        Sold(2, At(6, 0), ("A", "A", 2));
+        Sold(3, At(20, 59).AddDays(1), ("A", "A", 4));
+        Sold(4, At(21, 0).AddDays(1), ("A", "A", 8));
+
+        var span = await service.GetSalesAsync(new()
+        {
+            From = Today, FromTime = new TimeOnly(6, 0), To = Today.AddDays(1), ToTime = new TimeOnly(21, 0),
+        });
+        var wholeDays = await service.GetSalesAsync(new() { From = Today, To = Today.AddDays(1) });
+
+        Assert.Equal(6, span.TotalQuantity);
+        Assert.Equal(15, wholeDays.TotalQuantity);
+    }
+
+    [Fact]
+    public async Task Sales_are_filtered_by_category_or_by_not_being_in_the_catalog()
+    {
+        var service = await ServiceAsync();
+        Sold(1, At(8, 0), ("SP1", "x", 3), ("SP2", "Bánh bao", 9));
+
+        var category = await service.GetSalesAsync(new() { CategoryId = 1 });
+        var other = await service.GetSalesAsync(new() { CategoryId = 2 });
+        var uncategorized = await service.GetSalesAsync(new() { Uncategorized = true });
+
+        Assert.Equal(("SP1", 3), (Assert.Single(category.Items).KiotVietCode, category.TotalQuantity));
+        Assert.Empty(other.Items);
+        Assert.Equal(("SP2", 9), (Assert.Single(uncategorized.Items).KiotVietCode, uncategorized.TotalQuantity));
+    }
+
+    [Theory]
+    [InlineData("06:00", "21:00", 0, null, null, true)]
+    [InlineData("21:00", "06:00", 1, null, null, true)]
+    [InlineData("21:00", "06:00", 0, null, null, false)]
+    [InlineData("06:00", "06:00", 0, null, null, false)]
+    [InlineData(null, "00:00", 0, null, null, false)]
+    [InlineData("23:59", null, 0, null, null, true)]
+    [InlineData(null, null, 0, 1L, false, true)]
+    [InlineData(null, null, 0, null, true, true)]
+    [InlineData(null, null, 0, 1L, true, false)]
+    public void The_span_and_the_category_filters_are_validated(
+        string? fromTime,
+        string? toTime,
+        int days,
+        long? categoryId,
+        bool? uncategorized,
+        bool valid)
+    {
+        static TimeOnly? Time(string? text) =>
+            text is null ? null : TimeOnly.Parse(text, CultureInfo.InvariantCulture);
+
+        var result = new KiotVietSalesQueryValidator(_clock).Validate(new KiotVietSalesQuery
+        {
+            To = Today.AddDays(days), FromTime = Time(fromTime), ToTime = Time(toTime),
+            CategoryId = categoryId, Uncategorized = uncategorized,
+        });
+
+        Assert.Equal(valid, result.IsValid);
     }
 
     [Fact]
@@ -576,9 +701,7 @@ internal sealed class FakeKiotVietStore : IKiotVietSalesRepository, IUnitOfWork
 
     public Dictionary<long, KiotVietCountedInvoice> Counted { get; } = [];
 
-    public Dictionary<(DateOnly, string), KiotVietDailySale> Daily { get; } = [];
-
-    public Dictionary<(long, string), KiotVietSessionSale> SessionSales { get; } = [];
+    public Dictionary<(long, string), KiotVietSoldLine> Lines { get; } = [];
 
     public KiotVietSyncState? State { get; private set; }
 
@@ -605,70 +728,46 @@ internal sealed class FakeKiotVietStore : IKiotVietSalesRepository, IUnitOfWork
     public Task<long?> FindSessionIdAsync(DateTime at, CancellationToken cancellationToken = default) =>
         Task.FromResult(Sessions.AsQueryable().RunningAt(at).Select(s => (long?)s.Id).FirstOrDefault());
 
-    public Task AddSalesAsync(
-        DateOnly businessDate,
-        long? sessionId,
-        IReadOnlyList<KiotVietSoldLine> lines,
-        DateTime now,
-        CancellationToken cancellationToken = default)
+    public Task AddLinesAsync(long invoiceId, IReadOnlyList<KiotVietSoldLine> lines, CancellationToken cancellationToken = default)
     {
         foreach (var line in lines)
         {
-            var day = Daily.GetValueOrDefault((businessDate, line.KiotVietCode))
-                ?? (Daily[(businessDate, line.KiotVietCode)] = new() { BusinessDate = businessDate, KiotVietCode = line.KiotVietCode });
-            (day.ProductName, day.Quantity, day.UpdatedAt) = (line.ProductName, day.Quantity + line.Quantity, now);
-
-            if (sessionId is { } session)
-            {
-                var row = SessionSales.GetValueOrDefault((session, line.KiotVietCode))
-                    ?? (SessionSales[(session, line.KiotVietCode)] = new() { SessionId = session, KiotVietCode = line.KiotVietCode });
-                (row.ProductName, row.Quantity) = (line.ProductName, row.Quantity + line.Quantity);
-            }
+            Lines.TryAdd((invoiceId, line.KiotVietCode), line);
         }
 
         return Task.CompletedTask;
     }
 
-    public Task SubtractSalesAsync(
-        DateOnly businessDate,
-        long? sessionId,
-        IReadOnlyList<KiotVietSoldLine> lines,
-        DateTime now,
-        CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<KiotVietCountedInvoice>> ListWithoutLinesAsync(int limit, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<KiotVietCountedInvoice>>(
+            Counted.Values.Where(i => !i.LinesStored).OrderBy(i => i.PurchasedAt).Take(limit).ToList());
+
+    public Task MarkLinesStoredAsync(long invoiceId, CancellationToken cancellationToken = default)
     {
-        foreach (var line in lines)
-        {
-            if (Daily.TryGetValue((businessDate, line.KiotVietCode), out var day))
-            {
-                day.Quantity = Math.Max(day.Quantity - line.Quantity, 0);
-            }
-
-            if (sessionId is { } session && SessionSales.TryGetValue((session, line.KiotVietCode), out var row))
-            {
-                row.Quantity = Math.Max(row.Quantity - line.Quantity, 0);
-            }
-        }
-
+        Counted[invoiceId].LinesStored = true;
         return Task.CompletedTask;
     }
 
-    public Task<int> DeleteCountedBeforeAsync(DateTime purchasedBefore, CancellationToken cancellationToken = default)
-    {
-        var old = Counted.Values.Where(i => i.PurchasedAt < purchasedBefore).Select(i => i.InvoiceId).ToList();
-        old.ForEach(id => Counted.Remove(id));
-        return Task.FromResult(old.Count);
-    }
+    public List<KiotVietSoldLine> Sum(Func<KiotVietCountedInvoice, bool> where) =>
+        Lines
+            .Select(l => (Invoice: Counted[l.Key.Item1], Line: l.Value))
+            .Where(x => x.Invoice.CancelledAt is null && where(x.Invoice))
+            .GroupBy(x => x.Line.KiotVietCode)
+            .Select(g => new KiotVietSoldLine(
+                g.Key,
+                g.OrderByDescending(x => x.Invoice.PurchasedAt).First().Line.ProductName,
+                g.Sum(x => x.Line.Quantity)))
+            .ToList();
 
     public Task<KiotVietSyncState?> GetStateAsync(CancellationToken cancellationToken = default) => Task.FromResult(State);
 
     public void AddState(KiotVietSyncState state) => State = state;
 
-    public Task<IReadOnlyList<KiotVietDailySale>> ListDailyAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<KiotVietDailySale>>(
-            Daily.Values.Where(s => s.BusinessDate >= from && s.BusinessDate <= to).ToList());
+    public Task<IReadOnlyList<KiotVietSoldLine>> SumSoldAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<KiotVietSoldLine>>(Sum(i => i.PurchasedAt >= from && i.PurchasedAt < to));
 
-    public Task<IReadOnlyList<KiotVietSessionSale>> ListSessionAsync(long sessionId, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<KiotVietSessionSale>>(SessionSales.Values.Where(s => s.SessionId == sessionId).ToList());
+    public Task<IReadOnlyList<KiotVietSoldLine>> SumSoldInSessionAsync(long sessionId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<KiotVietSoldLine>>(Sum(i => i.SessionId == sessionId));
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(0);
 

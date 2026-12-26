@@ -5,6 +5,10 @@ should know what KiotViet sold, per product and day (a screen to follow sales) a
 on the close form so a difference stands out). Admin side: `../chef-lan-admin/docs/plans/30-kiotviet-sales.md`.
 Needs plan 9 (`products.kiotviet_code`).
 
+**Changed by [plan 12](12-kiotviet-invoice-lines.md):** each invoice's lines (code, name, quantity) are now stored and
+kept forever. The "Stored" decision below, the daily and session totals, the subtraction on cancellation and the 60-day
+cleanup no longer apply.
+
 ## Decisions (confirmed)
 
 | | |

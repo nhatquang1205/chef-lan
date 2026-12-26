@@ -1,6 +1,6 @@
 namespace ChefLan.Domain.Stock.Entities;
 
-/// <summary>A KiotViet invoice already added to the totals: ids and times only, never its content.</summary>
+/// <summary>A counted KiotViet invoice; what it sold is in <see cref="KiotVietInvoiceLine"/>. Kept forever.</summary>
 public sealed class KiotVietCountedInvoice
 {
     /// <summary>KiotViet's invoice id.</summary>
@@ -16,4 +16,7 @@ public sealed class KiotVietCountedInvoice
     public DateTime CountedAt { get; set; }
 
     public DateTime? CancelledAt { get; set; }
+
+    /// <summary>False only for invoices counted before lines were stored, until the sync has read them again.</summary>
+    public bool LinesStored { get; set; }
 }

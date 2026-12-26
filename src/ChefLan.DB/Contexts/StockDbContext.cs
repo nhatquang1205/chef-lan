@@ -27,9 +27,7 @@ public sealed class StockDbContext(DbContextOptions<StockDbContext> options) : D
 
     public DbSet<KiotVietCountedInvoice> KiotVietCountedInvoices => Set<KiotVietCountedInvoice>();
 
-    public DbSet<KiotVietDailySale> KiotVietDailySales => Set<KiotVietDailySale>();
-
-    public DbSet<KiotVietSessionSale> KiotVietSessionSales => Set<KiotVietSessionSale>();
+    public DbSet<KiotVietInvoiceLine> KiotVietInvoiceLines => Set<KiotVietInvoiceLine>();
 
     public DbSet<KiotVietSyncState> KiotVietSyncStates => Set<KiotVietSyncState>();
 

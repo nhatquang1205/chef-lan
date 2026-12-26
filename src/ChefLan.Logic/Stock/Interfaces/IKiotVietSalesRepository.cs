@@ -20,34 +20,36 @@ public interface IKiotVietSalesRepository
     /// <summary>The shift session running at that moment, if any.</summary>
     Task<long?> FindSessionIdAsync(DateTime at, CancellationToken cancellationToken = default);
 
-    /// <summary>Adds to the day's totals and, with a session, to the session's. Written immediately.</summary>
-    Task AddSalesAsync(
-        DateOnly businessDate,
-        long? sessionId,
+    /// <summary>Written immediately. A code the invoice already has is left as it is.</summary>
+    Task AddLinesAsync(
+        long invoiceId,
         IReadOnlyList<KiotVietSoldLine> lines,
-        DateTime now,
         CancellationToken cancellationToken = default);
 
-    /// <summary>The reverse of <see cref="AddSalesAsync"/>, never below 0.</summary>
-    Task SubtractSalesAsync(
-        DateOnly businessDate,
-        long? sessionId,
-        IReadOnlyList<KiotVietSoldLine> lines,
-        DateTime now,
+    /// <summary>Counted invoices whose lines were never stored, oldest sale first.</summary>
+    Task<IReadOnlyList<KiotVietCountedInvoice>> ListWithoutLinesAsync(
+        int limit,
         CancellationToken cancellationToken = default);
 
-    Task<int> DeleteCountedBeforeAsync(DateTime purchasedBefore, CancellationToken cancellationToken = default);
+    /// <summary>Written immediately.</summary>
+    Task MarkLinesStoredAsync(long invoiceId, CancellationToken cancellationToken = default);
 
     /// <summary>Tracked for writing; null before the first poll.</summary>
     Task<KiotVietSyncState?> GetStateAsync(CancellationToken cancellationToken = default);
 
     void AddState(KiotVietSyncState state);
 
-    /// <summary>Both dates are inclusive.</summary>
-    Task<IReadOnlyList<KiotVietDailySale>> ListDailyAsync(
-        DateOnly from,
-        DateOnly to,
+    /// <summary>
+    /// Sold per code by invoices not cancelled and purchased in [<paramref name="from"/>, <paramref name="to"/>), with
+    /// the name on the latest of them.
+    /// </summary>
+    Task<IReadOnlyList<KiotVietSoldLine>> SumSoldAsync(
+        DateTime from,
+        DateTime to,
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<KiotVietSessionSale>> ListSessionAsync(long sessionId, CancellationToken cancellationToken = default);
+    /// <summary>As <see cref="SumSoldAsync"/>, for the invoices counted in that shift session.</summary>
+    Task<IReadOnlyList<KiotVietSoldLine>> SumSoldInSessionAsync(
+        long sessionId,
+        CancellationToken cancellationToken = default);
 }

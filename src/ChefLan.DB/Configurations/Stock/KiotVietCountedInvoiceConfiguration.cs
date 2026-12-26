@@ -14,6 +14,8 @@ public sealed class KiotVietCountedInvoiceConfiguration : IEntityTypeConfigurati
 
         builder.Property(i => i.InvoiceId).ValueGeneratedNever();
 
+        builder.Property(i => i.LinesStored).HasDefaultValue(false);
+
         builder.HasOne<ShiftSession>()
             .WithMany()
             .HasForeignKey(i => i.SessionId)

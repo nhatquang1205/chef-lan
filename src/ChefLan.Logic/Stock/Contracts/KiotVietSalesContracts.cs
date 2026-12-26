@@ -6,6 +6,17 @@ public sealed record KiotVietSalesQuery
 
     public DateOnly? To { get; init; }
 
+    /// <summary>Shop time on <see cref="From"/>; the start of the day when not set.</summary>
+    public TimeOnly? FromTime { get; init; }
+
+    /// <summary>Shop time on <see cref="To"/>, excluded; the end of the day when not set.</summary>
+    public TimeOnly? ToTime { get; init; }
+
+    public long? CategoryId { get; init; }
+
+    /// <summary>Only codes that are not in our catalog.</summary>
+    public bool? Uncategorized { get; init; }
+
     public string? Q { get; init; }
 }
 

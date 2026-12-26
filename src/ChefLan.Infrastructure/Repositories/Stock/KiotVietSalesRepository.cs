@@ -25,8 +25,10 @@ internal sealed class KiotVietSalesRepository(StockDbContext context) : IKiotVie
         CancellationToken cancellationToken = default) =>
         await context.Database.ExecuteSqlAsync(
             $"""
-             INSERT INTO stock.kiotviet_counted_invoices (invoice_id, purchased_at, business_date, session_id, counted_at)
-             VALUES ({invoice.InvoiceId}, {invoice.PurchasedAt}, {invoice.BusinessDate}, {invoice.SessionId}, {invoice.CountedAt})
+             INSERT INTO stock.kiotviet_counted_invoices
+                 (invoice_id, purchased_at, business_date, session_id, counted_at, lines_stored)
+             VALUES ({invoice.InvoiceId}, {invoice.PurchasedAt}, {invoice.BusinessDate}, {invoice.SessionId},
+                 {invoice.CountedAt}, {invoice.LinesStored})
              ON CONFLICT (invoice_id) DO NOTHING
              """,
             cancellationToken) == 1;
@@ -45,71 +47,38 @@ internal sealed class KiotVietSalesRepository(StockDbContext context) : IKiotVie
             .Select(s => (long?)s.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
-    public async Task AddSalesAsync(
-        DateOnly businessDate,
-        long? sessionId,
+    public async Task AddLinesAsync(
+        long invoiceId,
         IReadOnlyList<KiotVietSoldLine> lines,
-        DateTime now,
         CancellationToken cancellationToken = default)
     {
         foreach (var line in lines)
         {
             await context.Database.ExecuteSqlAsync(
                 $"""
-                 INSERT INTO stock.kiotviet_daily_sales AS t (business_date, kiotviet_code, product_name, quantity, updated_at)
-                 VALUES ({businessDate}, {line.KiotVietCode}, {line.ProductName}, {line.Quantity}, {now})
-                 ON CONFLICT (business_date, kiotviet_code) DO UPDATE
-                 SET product_name = EXCLUDED.product_name, quantity = t.quantity + EXCLUDED.quantity, updated_at = EXCLUDED.updated_at
+                 INSERT INTO stock.kiotviet_invoice_lines (invoice_id, kiotviet_code, product_name, quantity)
+                 VALUES ({invoiceId}, {line.KiotVietCode}, {line.ProductName}, {line.Quantity})
+                 ON CONFLICT (invoice_id, kiotviet_code) DO NOTHING
                  """,
                 cancellationToken);
-
-            if (sessionId is { } session)
-            {
-                await context.Database.ExecuteSqlAsync(
-                    $"""
-                     INSERT INTO stock.kiotviet_session_sales AS t (session_id, kiotviet_code, product_name, quantity)
-                     VALUES ({session}, {line.KiotVietCode}, {line.ProductName}, {line.Quantity})
-                     ON CONFLICT (session_id, kiotviet_code) DO UPDATE
-                     SET product_name = EXCLUDED.product_name, quantity = t.quantity + EXCLUDED.quantity
-                     """,
-                    cancellationToken);
-            }
         }
     }
 
-    public async Task SubtractSalesAsync(
-        DateOnly businessDate,
-        long? sessionId,
-        IReadOnlyList<KiotVietSoldLine> lines,
-        DateTime now,
-        CancellationToken cancellationToken = default)
-    {
-        foreach (var line in lines)
-        {
-            await context.KiotVietDailySales
-                .Where(s => s.BusinessDate == businessDate && s.KiotVietCode == line.KiotVietCode)
-                .ExecuteUpdateAsync(
-                    set => set
-                        .SetProperty(s => s.Quantity, s => s.Quantity > line.Quantity ? s.Quantity - line.Quantity : 0)
-                        .SetProperty(s => s.UpdatedAt, now),
-                    cancellationToken);
+    public async Task<IReadOnlyList<KiotVietCountedInvoice>> ListWithoutLinesAsync(
+        int limit,
+        CancellationToken cancellationToken = default) =>
+        await context.KiotVietCountedInvoices
+            .AsNoTracking()
+            .Where(i => !i.LinesStored)
+            .OrderBy(i => i.PurchasedAt)
+            .ThenBy(i => i.InvoiceId)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
 
-            if (sessionId is { } session)
-            {
-                await context.KiotVietSessionSales
-                    .Where(s => s.SessionId == session && s.KiotVietCode == line.KiotVietCode)
-                    .ExecuteUpdateAsync(
-                        set => set.SetProperty(
-                            s => s.Quantity, s => s.Quantity > line.Quantity ? s.Quantity - line.Quantity : 0),
-                        cancellationToken);
-            }
-        }
-    }
-
-    public Task<int> DeleteCountedBeforeAsync(DateTime purchasedBefore, CancellationToken cancellationToken = default) =>
+    public Task MarkLinesStoredAsync(long invoiceId, CancellationToken cancellationToken = default) =>
         context.KiotVietCountedInvoices
-            .Where(i => i.PurchasedAt < purchasedBefore)
-            .ExecuteDeleteAsync(cancellationToken);
+            .Where(i => i.InvoiceId == invoiceId)
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.LinesStored, true), cancellationToken);
 
     public Task<KiotVietSyncState?> GetStateAsync(CancellationToken cancellationToken = default) =>
         context.KiotVietSyncStates.FirstOrDefaultAsync(
@@ -117,20 +86,41 @@ internal sealed class KiotVietSalesRepository(StockDbContext context) : IKiotVie
 
     public void AddState(KiotVietSyncState state) => context.KiotVietSyncStates.Add(state);
 
-    public async Task<IReadOnlyList<KiotVietDailySale>> ListDailyAsync(
-        DateOnly from,
-        DateOnly to,
+    public async Task<IReadOnlyList<KiotVietSoldLine>> SumSoldAsync(
+        DateTime from,
+        DateTime to,
         CancellationToken cancellationToken = default) =>
-        await context.KiotVietDailySales
-            .AsNoTracking()
-            .Where(s => s.BusinessDate >= from && s.BusinessDate <= to)
-            .ToListAsync(cancellationToken);
+        ToSoldLines(await context.Database
+            .SqlQuery<SoldRow>(
+                $"""
+                 SELECT l.kiotviet_code AS code,
+                        (array_agg(l.product_name ORDER BY i.purchased_at DESC, i.invoice_id DESC))[1] AS name,
+                        sum(l.quantity) AS quantity
+                 FROM stock.kiotviet_invoice_lines l
+                 JOIN stock.kiotviet_counted_invoices i ON i.invoice_id = l.invoice_id
+                 WHERE i.cancelled_at IS NULL AND i.purchased_at >= {from} AND i.purchased_at < {to}
+                 GROUP BY l.kiotviet_code
+                 """)
+            .ToListAsync(cancellationToken));
 
-    public async Task<IReadOnlyList<KiotVietSessionSale>> ListSessionAsync(
+    public async Task<IReadOnlyList<KiotVietSoldLine>> SumSoldInSessionAsync(
         long sessionId,
         CancellationToken cancellationToken = default) =>
-        await context.KiotVietSessionSales
-            .AsNoTracking()
-            .Where(s => s.SessionId == sessionId)
-            .ToListAsync(cancellationToken);
+        ToSoldLines(await context.Database
+            .SqlQuery<SoldRow>(
+                $"""
+                 SELECT l.kiotviet_code AS code,
+                        (array_agg(l.product_name ORDER BY i.purchased_at DESC, i.invoice_id DESC))[1] AS name,
+                        sum(l.quantity) AS quantity
+                 FROM stock.kiotviet_invoice_lines l
+                 JOIN stock.kiotviet_counted_invoices i ON i.invoice_id = l.invoice_id
+                 WHERE i.cancelled_at IS NULL AND i.session_id = {sessionId}
+                 GROUP BY l.kiotviet_code
+                 """)
+            .ToListAsync(cancellationToken));
+
+    private static List<KiotVietSoldLine> ToSoldLines(List<SoldRow> rows) =>
+        rows.Select(r => new KiotVietSoldLine(r.Code, r.Name, r.Quantity)).ToList();
+
+    private sealed record SoldRow(string Code, string Name, decimal Quantity);
 }

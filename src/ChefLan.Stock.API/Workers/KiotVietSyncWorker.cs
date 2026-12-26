@@ -1,6 +1,4 @@
-using ChefLan.Commons.Time;
 using ChefLan.Infrastructure.Services.KiotViet;
-using ChefLan.Logic.Stock;
 using ChefLan.Logic.Stock.Interfaces;
 using Microsoft.Extensions.Options;
 
@@ -13,11 +11,8 @@ namespace ChefLan.Stock.API.Workers;
 internal sealed class KiotVietSyncWorker(
     IServiceScopeFactory scopes,
     IOptions<KiotVietOptions> options,
-    IClock clock,
     ILogger<KiotVietSyncWorker> logger) : BackgroundService
 {
-    private DateOnly? _cleanedOn;
-
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!options.Value.SyncEnabled)
@@ -49,14 +44,6 @@ internal sealed class KiotVietSyncWorker(
             var sync = scope.ServiceProvider.GetRequiredService<IKiotVietSalesSync>();
 
             await sync.RunOnceAsync(cancellationToken);
-
-            var today = StockTime.Today(clock);
-
-            if (_cleanedOn != today)
-            {
-                await sync.CleanUpAsync(cancellationToken);
-                _cleanedOn = today;
-            }
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {

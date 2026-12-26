@@ -177,8 +177,12 @@ Every stock route starts with `/api/v1/stock/` (the BFF forwards it unchanged) a
 - Config `KiotViet__*`: `Enabled`, `Retailer`, `BranchId`, `UserName`, `Password` (optional `FingerPrintKey`,
   `PollSeconds` >= 60; `FnbBaseUrl`/`GatewayBaseUrl` only for a local stub). Off unless enabled and the four
   credentials are set. The token stays in memory; neither it, the password nor a response body is ever logged.
-- **No invoice content is stored:** counted invoice ids (kept 60 days), quantity per code per business day and per
-  shift session (the one running at the time of sale), and the one-row sync state. No revenue, no returns.
+- **Per invoice only the sold lines (code, name, quantity) and its time are stored, kept forever**; no price, customer
+  or payment, no returns (plan 12: `kiotviet_counted_invoices` + `kiotviet_invoice_lines`). Every total (time span,
+  category, shift session) is summed from the lines of invoices not cancelled; a cancellation only sets `cancelled_at`.
+  Counted invoices with `lines_stored = false` are read again, 50 per poll. `kiotviet_daily_sales` and
+  `kiotviet_session_sales` are unused and no longer in the EF model: the migration that drops them must be given its
+  `DropTable` calls by hand, EF will not scaffold them.
 - `KiotVietSyncWorker` in the stock host polls; **one instance only**. Each invoice is one transaction.
 - New sales are listed from today (yesterday too until 00:30), or from the day of the last good poll if earlier;
   cancellations over the last 3 days. Both stop 3 days back: a longer outage, or a later cancellation, is missed.

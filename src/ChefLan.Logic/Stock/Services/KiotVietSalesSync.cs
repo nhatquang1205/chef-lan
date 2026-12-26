@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace ChefLan.Logic.Stock.Services;
 
-/// <summary>One poll of KiotViet: count new completed invoices, take back cancelled ones, record how it went.</summary>
+/// <summary>One poll of KiotViet: count new completed invoices, mark cancelled ones, record how it went.</summary>
 internal sealed class KiotVietSalesSync(
     IKiotVietClient client,
     IKiotVietSalesRepository sales,
@@ -19,7 +19,7 @@ internal sealed class KiotVietSalesSync(
     private const int Completed = 1;
     private const int Cancelled = 2;
     private const int MaximumPages = 1000;
-    private const int RetentionDays = 60;
+    private const int LineBackfillPerRun = 50;
     private const int ErrorLength = 500;
     private const int CodeLength = 100;
     private const int NameLength = 200;
@@ -53,9 +53,6 @@ internal sealed class KiotVietSalesSync(
             await RecordFailureAsync(result.Error.Message, cancellationToken);
         }
     }
-
-    public async Task CleanUpAsync(CancellationToken cancellationToken = default) =>
-        await sales.DeleteCountedBeforeAsync(clock.UtcNow.AddDays(-RetentionDays), cancellationToken);
 
     private async Task<Result> PollAsync(CancellationToken cancellationToken)
     {
@@ -103,17 +100,56 @@ internal sealed class KiotVietSalesSync(
             return Result.Failure(cancelled.Error);
         }
 
-        var toTakeBack = (await sales.ListCountedAsync(cancelled.Value, cancellationToken))
+        var toMark = (await sales.ListCountedAsync(cancelled.Value, cancellationToken))
             .Where(i => i.CancelledAt is null)
             .ToList();
 
-        foreach (var invoice in toTakeBack)
+        foreach (var invoice in toMark)
         {
-            var result = await TakeBackAsync(invoice, cancellationToken);
+            var result = await MarkCancelledAsync(invoice.InvoiceId, cancellationToken);
 
             if (result.IsFailure)
             {
                 return result;
+            }
+        }
+
+        return await StoreMissingLinesAsync(cancellationToken);
+    }
+
+    /// <summary>Reads again the invoices counted before their lines were stored.</summary>
+    private async Task<Result> StoreMissingLinesAsync(CancellationToken cancellationToken)
+    {
+        foreach (var counted in await sales.ListWithoutLinesAsync(LineBackfillPerRun, cancellationToken))
+        {
+            // A cancelled invoice is in no total, so its lines are not worth a call.
+            if (counted.CancelledAt is not null)
+            {
+                await sales.MarkLinesStoredAsync(counted.InvoiceId, cancellationToken);
+                continue;
+            }
+
+            var detail = await GetInvoiceAsync(counted.InvoiceId, cancellationToken);
+
+            if (detail.IsFailure)
+            {
+                return Result.Failure(detail.Error);
+            }
+
+            var lines = Totals(counted.InvoiceId, detail.Value.Lines);
+
+            var written = await unitOfWork.InTransactionAsync<bool>(
+                async () =>
+                {
+                    await sales.AddLinesAsync(counted.InvoiceId, lines, cancellationToken);
+                    await sales.MarkLinesStoredAsync(counted.InvoiceId, cancellationToken);
+                    return true;
+                },
+                cancellationToken);
+
+            if (written.IsFailure)
+            {
+                return Result.Failure(written.Error);
             }
         }
 
@@ -148,6 +184,7 @@ internal sealed class KiotVietSalesSync(
                     BusinessDate = DateOnly.FromDateTime(invoice.PurchasedAtUtc + StockTime.Offset),
                     SessionId = await sales.FindSessionIdAsync(invoice.PurchasedAtUtc, cancellationToken),
                     CountedAt = clock.UtcNow,
+                    LinesStored = true,
                 };
 
                 // False: counted by someone else in the meantime.
@@ -156,7 +193,7 @@ internal sealed class KiotVietSalesSync(
                     return false;
                 }
 
-                await sales.AddSalesAsync(row.BusinessDate, row.SessionId, lines, clock.UtcNow, cancellationToken);
+                await sales.AddLinesAsync(id, lines, cancellationToken);
                 return true;
             },
             cancellationToken);
@@ -164,38 +201,22 @@ internal sealed class KiotVietSalesSync(
         return written.IsSuccess ? Result.Success() : Result.Failure(written.Error);
     }
 
-    private async Task<Result> TakeBackAsync(KiotVietCountedInvoice counted, CancellationToken cancellationToken)
+    private async Task<Result> MarkCancelledAsync(long invoiceId, CancellationToken cancellationToken)
     {
-        var detail = await GetInvoiceAsync(counted.InvoiceId, cancellationToken);
+        var detail = await GetInvoiceAsync(invoiceId, cancellationToken);
 
         if (detail.IsFailure)
         {
             return Result.Failure(detail.Error);
         }
 
-        // Guards against the list ignoring its status filter: only a cancelled invoice is ever subtracted.
-        if (detail.Value.Status != Cancelled)
+        // Guards against the list ignoring its status filter: only a cancelled invoice is ever marked.
+        if (detail.Value.Status == Cancelled)
         {
-            return Result.Success();
+            await sales.TryMarkCancelledAsync(invoiceId, clock.UtcNow, cancellationToken);
         }
 
-        var lines = Totals(counted.InvoiceId, detail.Value.Lines);
-
-        var written = await unitOfWork.InTransactionAsync<bool>(
-            async () =>
-            {
-                if (!await sales.TryMarkCancelledAsync(counted.InvoiceId, clock.UtcNow, cancellationToken))
-                {
-                    return false;
-                }
-
-                await sales.SubtractSalesAsync(
-                    counted.BusinessDate, counted.SessionId, lines, clock.UtcNow, cancellationToken);
-                return true;
-            },
-            cancellationToken);
-
-        return written.IsSuccess ? Result.Success() : Result.Failure(written.Error);
+        return Result.Success();
     }
 
     /// <summary>One line per normalized code, to at most 3 decimals.</summary>
