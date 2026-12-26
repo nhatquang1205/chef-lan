@@ -15,7 +15,7 @@ public sealed class Batch : AuditableEntity, IHasRowVersion
     public string Unit { get; set; } = string.Empty;
 
     /// <summary>The baker's number.</summary>
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
 
     public string? Note { get; set; }
 
@@ -26,7 +26,7 @@ public sealed class Batch : AuditableEntity, IHasRowVersion
     public ShiftSession? Session { get; set; }
 
     /// <summary>The approver's number, which is the one that counts.</summary>
-    public int? ApprovedQuantity { get; set; }
+    public decimal? ApprovedQuantity { get; set; }
 
     public DateTime? ApprovedAt { get; set; }
 

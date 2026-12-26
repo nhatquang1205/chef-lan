@@ -16,6 +16,8 @@ public sealed class KiotVietDailySaleConfiguration : IEntityTypeConfiguration<Ki
         // Explicit name: the snake_case convention would give kiot_viet_code.
         builder.Property(s => s.KiotVietCode).HasColumnName("kiotviet_code").HasMaxLength(100);
 
+        builder.Property(s => s.Quantity).HasPrecision(12, 3);
+
         builder.Property(s => s.ProductName).HasMaxLength(200).IsRequired();
     }
 }

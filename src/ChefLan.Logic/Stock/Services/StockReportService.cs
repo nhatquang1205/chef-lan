@@ -31,10 +31,10 @@ internal sealed class StockReportService(IShiftSessionRepository sessions, IBatc
                     latest.ProductCode,
                     latest.ProductName,
                     latest.Unit,
-                    g.Sum(l => l.Produced),
-                    g.Sum(l => l.Sold),
-                    g.Sum(l => l.Waste),
-                    g.Sum(l => l.Variance ?? 0));
+                    StockQuantity.Normalize(g.Sum(l => l.Produced)),
+                    StockQuantity.Normalize(g.Sum(l => l.Sold)),
+                    StockQuantity.Normalize(g.Sum(l => l.Waste)),
+                    StockQuantity.Normalize(g.Sum(l => l.Variance ?? 0)));
             })
             .OrderBy(i => i.ProductCode, StringComparer.Ordinal)
             .ThenBy(i => i.ProductId)
@@ -92,9 +92,9 @@ internal sealed class StockReportService(IShiftSessionRepository sessions, IBatc
                     batch.ProductCode,
                     batch.ProductName,
                     batch.Unit,
-                    batch.Quantity,
-                    approved,
-                    approved - batch.Quantity,
+                    StockQuantity.Normalize(batch.Quantity),
+                    StockQuantity.Normalize(approved),
+                    StockQuantity.Normalize(approved - batch.Quantity),
                     batch.EnteredByName,
                     batch.ApprovedByName,
                     batch.Note)));
@@ -131,7 +131,7 @@ internal sealed class StockReportService(IShiftSessionRepository sessions, IBatc
                 l.ProductCode,
                 l.ProductName,
                 l.Unit,
-                open ? l.Opening + l.Produced : l.Counted ?? 0))
+                StockQuantity.Normalize(open ? l.Opening + l.Produced : l.Counted ?? 0)))
             .Where(i => i.Quantity != 0)
             .OrderBy(i => i.ProductCode, StringComparer.Ordinal)
             .ThenBy(i => i.ProductId)
@@ -149,8 +149,8 @@ internal sealed class StockReportService(IShiftSessionRepository sessions, IBatc
         DifferenceType type,
         ShiftSession session,
         ShiftSessionLine line,
-        int entered,
-        int actual,
+        decimal entered,
+        decimal actual,
         string? approvedByName) =>
         new(
             type,
@@ -161,9 +161,9 @@ internal sealed class StockReportService(IShiftSessionRepository sessions, IBatc
             line.ProductCode,
             line.ProductName,
             line.Unit,
-            entered,
-            actual,
-            actual - entered,
+            StockQuantity.Normalize(entered),
+            StockQuantity.Normalize(actual),
+            StockQuantity.Normalize(actual - entered),
             session.ClosedByName ?? string.Empty,
             approvedByName,
             null);

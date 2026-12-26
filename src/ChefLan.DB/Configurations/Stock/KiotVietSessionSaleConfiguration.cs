@@ -15,6 +15,8 @@ public sealed class KiotVietSessionSaleConfiguration : IEntityTypeConfiguration<
 
         builder.Property(s => s.KiotVietCode).HasColumnName("kiotviet_code").HasMaxLength(100);
 
+        builder.Property(s => s.Quantity).HasPrecision(12, 3);
+
         builder.Property(s => s.ProductName).HasMaxLength(200).IsRequired();
 
         builder.HasOne<ShiftSession>()

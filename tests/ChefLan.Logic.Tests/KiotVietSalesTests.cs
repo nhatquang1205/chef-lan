@@ -30,10 +30,10 @@ public sealed class KiotVietSalesTests
 
     private Task Run() => Sync.RunOnceAsync();
 
-    private int Daily(string code, DateOnly? date = null) =>
+    private decimal Daily(string code, DateOnly? date = null) =>
         _store.Daily.GetValueOrDefault((date ?? Today, code))?.Quantity ?? 0;
 
-    private int InSession(long session, string code) =>
+    private decimal InSession(long session, string code) =>
         _store.SessionSales.GetValueOrDefault((session, code))?.Quantity ?? 0;
 
     private void OpenSession(long id, DateTime openedAt, DateTime? closedAt = null) =>
@@ -73,16 +73,46 @@ public sealed class KiotVietSalesTests
     }
 
     [Fact]
-    public async Task Lines_of_one_code_are_summed_and_fractions_rounded_away_from_zero()
+    public async Task Lines_of_one_code_are_summed_exactly()
     {
-        _kiotViet.Add(11, At(8, 0), ("SP000006", 1), ("sp000006", 2), ("CF", 2.5m), ("", 1));
+        OpenSession(1, At(6, 0));
+        _kiotViet.Add(11, At(8, 0), ("SP000006", 1), ("sp000006", 0.5m), ("SP000015", 0.5m), ("SP000015", 0.5m), ("", 1));
 
         await Run();
 
-        Assert.Equal(3, Daily("SP000006"));
-        Assert.Equal(3, Daily("CF"));
+        Assert.Equal(1.5m, Daily("SP000006"));
+        Assert.Equal(1m, Daily("SP000015"));
+        Assert.Equal(1.5m, InSession(1, "SP000006"));
         Assert.Equal(2, _store.Daily.Count);
+        Assert.DoesNotContain(_log.Entries, e => e.Message.Contains("rounded"));
+    }
+
+    [Fact]
+    public async Task A_quantity_with_more_than_3_decimals_is_rounded_with_a_warning()
+    {
+        _kiotViet.Add(11, At(8, 0), ("CF", 0.1235m), ("TINY", 0.0004m));
+
+        await Run();
+
+        Assert.Equal(0.124m, Daily("CF"));
+        Assert.Equal("CF", Assert.Single(_store.Daily).Value.KiotVietCode);
         Assert.Contains(_log.Entries, e => e.Level == LogLevel.Warning && e.Message.Contains("rounded"));
+        Assert.DoesNotContain(_log.Entries, e => e.Level == LogLevel.Error);
+    }
+
+    [Fact]
+    public async Task A_cancelled_half_is_subtracted_as_a_half()
+    {
+        OpenSession(1, At(6, 0));
+        _kiotViet.Add(11, At(8, 0), ("SP000015", 0.5m));
+        _kiotViet.Add(12, At(8, 30), ("SP000015", 2));
+        await Run();
+
+        _kiotViet.Cancel(11);
+        await Run();
+
+        Assert.Equal(2m, Daily("SP000015"));
+        Assert.Equal(2m, InSession(1, "SP000015"));
     }
 
     [Fact]
@@ -355,7 +385,7 @@ public sealed class KiotVietSalesTests
         });
         await catalog.SaveChangesAsync();
 
-        void Day(int back, string code, string name, int quantity) =>
+        void Day(int back, string code, string name, decimal quantity) =>
             _store.Daily[(Today.AddDays(-back), code)] = new KiotVietDailySale
             {
                 BusinessDate = Today.AddDays(-back), KiotVietCode = code, ProductName = name, Quantity = quantity,

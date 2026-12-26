@@ -10,7 +10,7 @@ public sealed class WasteEntryConfiguration : IEntityTypeConfiguration<WasteEntr
     {
         builder.ToTable("waste_entries", ChefLanSchemas.Stock, t =>
         {
-            t.HasCheckConstraint("ck_waste_entries_quantity_positive", "quantity >= 1");
+            t.HasCheckConstraint("ck_waste_entries_quantity_positive", "quantity > 0");
             t.HasCheckConstraint("ck_waste_entries_reason", "reason IN (1, 2, 3)");
         });
 
@@ -23,6 +23,8 @@ public sealed class WasteEntryConfiguration : IEntityTypeConfiguration<WasteEntr
         builder.Property(w => w.ProductName).HasMaxLength(200).IsRequired();
 
         builder.Property(w => w.Unit).HasMaxLength(30).IsRequired();
+
+        builder.Property(w => w.Quantity).HasPrecision(12, 3);
 
         builder.Property(w => w.Reason).HasConversion<int>().HasComment("1=Expired, 2=Damaged, 3=Other");
 

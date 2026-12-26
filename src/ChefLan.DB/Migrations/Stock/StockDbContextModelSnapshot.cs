@@ -47,8 +47,9 @@ namespace ChefLan.DB.Migrations.Stock
                         .HasColumnType("bigint")
                         .HasColumnName("approved_by_user_id");
 
-                    b.Property<int?>("ApprovedQuantity")
-                        .HasColumnType("integer")
+                    b.Property<decimal?>("ApprovedQuantity")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
                         .HasColumnName("approved_quantity");
 
                     b.Property<DateTime>("CreatedAt")
@@ -90,8 +91,9 @@ namespace ChefLan.DB.Migrations.Stock
                         .HasColumnType("character varying(200)")
                         .HasColumnName("product_name");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("integer")
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
                         .HasColumnName("quantity");
 
                     b.Property<uint>("RowVersion")
@@ -141,7 +143,7 @@ namespace ChefLan.DB.Migrations.Stock
 
                             t.HasCheckConstraint("ck_batches_approved_quantity_non_negative", "approved_quantity IS NULL OR approved_quantity >= 0");
 
-                            t.HasCheckConstraint("ck_batches_quantity_positive", "quantity >= 1");
+                            t.HasCheckConstraint("ck_batches_quantity_positive", "quantity > 0");
 
                             t.HasCheckConstraint("ck_batches_status", "status IN (1, 2)");
                         });
@@ -202,8 +204,9 @@ namespace ChefLan.DB.Migrations.Stock
                         .HasColumnType("character varying(200)")
                         .HasColumnName("product_name");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("integer")
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
                         .HasColumnName("quantity");
 
                     b.Property<DateTime>("UpdatedAt")
@@ -236,8 +239,9 @@ namespace ChefLan.DB.Migrations.Stock
                         .HasColumnType("character varying(200)")
                         .HasColumnName("product_name");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("integer")
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
                         .HasColumnName("quantity");
 
                     b.HasKey("SessionId", "KiotVietCode")
@@ -660,34 +664,40 @@ namespace ChefLan.DB.Migrations.Stock
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
-                    b.Property<int?>("Counted")
-                        .HasColumnType("integer")
+                    b.Property<decimal?>("Counted")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
                         .HasColumnName("counted");
 
-                    b.Property<int>("Expected")
+                    b.Property<decimal>("Expected")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0)
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasDefaultValue(0m)
                         .HasColumnName("expected");
 
-                    b.Property<int?>("FinalCounted")
-                        .HasColumnType("integer")
+                    b.Property<decimal?>("FinalCounted")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
                         .HasColumnName("final_counted");
 
-                    b.Property<int?>("HandoverCounted")
-                        .HasColumnType("integer")
+                    b.Property<decimal?>("HandoverCounted")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
                         .HasColumnName("handover_counted");
 
-                    b.Property<int>("Opening")
+                    b.Property<decimal>("Opening")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0)
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasDefaultValue(0m)
                         .HasColumnName("opening");
 
-                    b.Property<int>("Produced")
+                    b.Property<decimal>("Produced")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0)
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasDefaultValue(0m)
                         .HasColumnName("produced");
 
                     b.Property<string>("ProductCode")
@@ -710,10 +720,11 @@ namespace ChefLan.DB.Migrations.Stock
                         .HasColumnType("bigint")
                         .HasColumnName("session_id");
 
-                    b.Property<int>("Sold")
+                    b.Property<decimal>("Sold")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0)
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasDefaultValue(0m)
                         .HasColumnName("sold");
 
                     b.Property<string>("Unit")
@@ -722,14 +733,16 @@ namespace ChefLan.DB.Migrations.Stock
                         .HasColumnType("character varying(30)")
                         .HasColumnName("unit");
 
-                    b.Property<int?>("Variance")
-                        .HasColumnType("integer")
+                    b.Property<decimal?>("Variance")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
                         .HasColumnName("variance");
 
-                    b.Property<int>("Waste")
+                    b.Property<decimal>("Waste")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0)
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
+                        .HasDefaultValue(0m)
                         .HasColumnName("waste");
 
                     b.HasKey("Id")
@@ -798,8 +811,9 @@ namespace ChefLan.DB.Migrations.Stock
                         .HasColumnType("character varying(200)")
                         .HasColumnName("product_name");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("integer")
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)")
                         .HasColumnName("quantity");
 
                     b.Property<int>("Reason")
@@ -836,7 +850,7 @@ namespace ChefLan.DB.Migrations.Stock
 
                     b.ToTable("waste_entries", "stock", t =>
                         {
-                            t.HasCheckConstraint("ck_waste_entries_quantity_positive", "quantity >= 1");
+                            t.HasCheckConstraint("ck_waste_entries_quantity_positive", "quantity > 0");
 
                             t.HasCheckConstraint("ck_waste_entries_reason", "reason IN (1, 2, 3)");
                         });

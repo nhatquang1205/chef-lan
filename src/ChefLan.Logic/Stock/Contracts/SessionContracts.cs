@@ -4,13 +4,13 @@ using ChefLan.Domain.Enums;
 namespace ChefLan.Logic.Stock.Contracts;
 
 /// <summary>A counted quantity of a product.</summary>
-public sealed record CountRequest(long ProductId, int Quantity);
+public sealed record CountRequest(long ProductId, decimal Quantity);
 
 public sealed record TakeOverRequest(long ShiftId, IReadOnlyList<CountRequest>? Counts);
 
-public sealed record CloseLineRequest(long ProductId, int Sold, int? Counted);
+public sealed record CloseLineRequest(long ProductId, decimal Sold, decimal? Counted);
 
-public sealed record WasteRequest(long ProductId, int Quantity, WasteReason Reason, string? Note);
+public sealed record WasteRequest(long ProductId, decimal Quantity, WasteReason Reason, string? Note);
 
 public sealed record CloseSessionRequest(IReadOnlyList<CloseLineRequest>? Lines, IReadOnlyList<WasteRequest>? Waste);
 
@@ -26,15 +26,15 @@ public sealed record SessionLineResponse(
     string ProductCode,
     string ProductName,
     string Unit,
-    int Opening,
-    int Produced,
-    int Sold,
-    int Waste,
-    int Expected,
-    int? Counted,
-    int? HandoverCounted,
-    int? FinalCounted,
-    int? Variance);
+    decimal Opening,
+    decimal Produced,
+    decimal Sold,
+    decimal Waste,
+    decimal Expected,
+    decimal? Counted,
+    decimal? HandoverCounted,
+    decimal? FinalCounted,
+    decimal? Variance);
 
 public sealed record WasteEntryResponse(
     long Id,
@@ -42,7 +42,7 @@ public sealed record WasteEntryResponse(
     string ProductCode,
     string ProductName,
     string Unit,
-    int Quantity,
+    decimal Quantity,
     WasteReason Reason,
     string? Note);
 

@@ -13,13 +13,13 @@ public sealed record KiotVietSyncResponse(bool Enabled, DateTime? LastSuccessAt,
 
 public sealed record KiotVietSalesResponse(
     IReadOnlyList<KiotVietSalesItemResponse> Items,
-    int TotalQuantity,
+    decimal TotalQuantity,
     KiotVietSyncResponse Sync);
 
 public sealed record KiotVietSalesItemResponse(
     string KiotVietCode,
     string Name,
-    int Quantity,
+    decimal Quantity,
     long? ProductId,
     string? CategoryName);
 
@@ -27,6 +27,6 @@ public sealed record KiotVietSessionSalesResponse(
     IReadOnlyList<KiotVietSessionSaleItemResponse> Items,
     KiotVietSyncResponse Sync);
 
-public sealed record KiotVietSessionSaleItemResponse(string KiotVietCode, string Name, int Quantity, long? ProductId);
+public sealed record KiotVietSessionSaleItemResponse(string KiotVietCode, string Name, decimal Quantity, long? ProductId);
 
 public sealed record KiotVietStatusResponse(KiotVietSyncResponse Sync);

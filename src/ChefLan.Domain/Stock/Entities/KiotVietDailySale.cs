@@ -10,7 +10,7 @@ public sealed class KiotVietDailySale
     /// <summary>The latest name KiotViet used for the code.</summary>
     public string ProductName { get; set; } = string.Empty;
 
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
 
     public DateTime UpdatedAt { get; set; }
 }

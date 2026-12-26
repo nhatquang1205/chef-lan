@@ -5,10 +5,20 @@ namespace ChefLan.Logic.Stock.Validators;
 
 internal static class StockQuantities
 {
-    /// <summary>Far above anything a bakery counts; keeps sums inside an int.</summary>
-    public const int Maximum = 1_000_000;
+    /// <summary>Far above anything a bakery counts.</summary>
+    public const decimal Maximum = 1_000_000;
 
     public const int NoteLength = 500;
+
+    public static IRuleBuilderOptions<T, decimal> PositiveQuantity<T>(this IRuleBuilder<T, decimal> rule) =>
+        rule.GreaterThan(0).LessThanOrEqualTo(Maximum)
+            .PrecisionScale(12, StockQuantity.Decimals, ignoreTrailingZeros: true);
+
+    public static IRuleBuilderOptions<T, decimal> CountedQuantity<T>(this IRuleBuilder<T, decimal> rule) =>
+        rule.InclusiveBetween(0, Maximum).PrecisionScale(12, StockQuantity.Decimals, ignoreTrailingZeros: true);
+
+    public static IRuleBuilderOptions<T, decimal?> CountedQuantity<T>(this IRuleBuilder<T, decimal?> rule) =>
+        rule.InclusiveBetween(0, Maximum).PrecisionScale(12, StockQuantity.Decimals, ignoreTrailingZeros: true);
 
     public static IRuleBuilderOptions<T, TProperty> NoDuplicateProducts<T, TProperty>(
         this IRuleBuilder<T, TProperty> rule,
@@ -21,7 +31,7 @@ internal sealed class BatchRequestValidator : AbstractValidator<BatchRequest>
 {
     public BatchRequestValidator()
     {
-        RuleFor(x => x.Quantity).InclusiveBetween(1, StockQuantities.Maximum);
+        RuleFor(x => x.Quantity).PositiveQuantity();
         RuleFor(x => x.Note).MaximumLength(StockQuantities.NoteLength);
     }
 }
@@ -30,7 +40,7 @@ internal sealed class ApproveBatchRequestValidator : AbstractValidator<ApproveBa
 {
     public ApproveBatchRequestValidator()
     {
-        RuleFor(x => x.Quantity).InclusiveBetween(0, StockQuantities.Maximum);
+        RuleFor(x => x.Quantity).CountedQuantity();
     }
 }
 
@@ -41,7 +51,7 @@ internal sealed class TakeOverRequestValidator : AbstractValidator<TakeOverReque
         RuleFor(x => x.Counts).NoDuplicateProducts(counts => counts?.Where(c => c is not null).Select(c => c.ProductId));
 
         RuleForEach(x => x.Counts).NotNull().ChildRules(count =>
-            count.RuleFor(x => x.Quantity).InclusiveBetween(0, StockQuantities.Maximum));
+            count.RuleFor(x => x.Quantity).CountedQuantity());
     }
 }
 
@@ -53,18 +63,18 @@ internal sealed class CloseSessionRequestValidator : AbstractValidator<CloseSess
 
         RuleForEach(x => x.Lines).NotNull().ChildRules(line =>
         {
-            line.RuleFor(x => x.Sold).InclusiveBetween(0, StockQuantities.Maximum);
-            line.RuleFor(x => x.Counted).InclusiveBetween(0, StockQuantities.Maximum);
+            line.RuleFor(x => x.Sold).CountedQuantity();
+            line.RuleFor(x => x.Counted).CountedQuantity();
         });
 
-        // Keeps the per-product waste sum inside an int too.
+        // Keeps the per-product waste sum bounded.
         RuleFor(x => x.Waste)
             .Must(waste => waste is null || waste.Count <= 1000)
             .WithMessage("'Waste' may hold at most 1000 entries.");
 
         RuleForEach(x => x.Waste).NotNull().ChildRules(entry =>
         {
-            entry.RuleFor(x => x.Quantity).InclusiveBetween(1, StockQuantities.Maximum);
+            entry.RuleFor(x => x.Quantity).PositiveQuantity();
             entry.RuleFor(x => x.Reason).IsInEnum();
             entry.RuleFor(x => x.Note).MaximumLength(StockQuantities.NoteLength);
         });

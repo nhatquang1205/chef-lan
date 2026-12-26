@@ -153,6 +153,8 @@ Every stock route starts with `/api/v1/stock/` (the BFF forwards it unchanged) a
   SQL in the migration (not in the EF model). So take-over saves twice inside one transaction: lock first, then insert.
 - Approving a batch bumps `shift_sessions.approved_batch_count` on purpose: the session's `xmin` turns a race between
   approve, close and take-over into a 409. Read the session before its batches.
+- Stock quantities are `numeric(12,3)` / `decimal`, up to 3 decimals, because the shop sells halves (plan 11); responses
+  drop trailing zeros through `StockQuantity.Normalize`.
 - The ledger maths is `ShiftLedger` (pure). Lines store product and staff **name snapshots**; reports read only stored
   columns, never the catalog or `identity`.
 - A batch counts in the session that is open when it is **approved**, not when it was baked. While a session is open its

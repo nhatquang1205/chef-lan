@@ -77,8 +77,8 @@ endpoints report `enabled: false`. Never log the password or the token. Compose 
    detail; if its `Status` is not 1 skip it; otherwise, **in one transaction**: insert the counted row (business date
    from `PurchaseDate` in UTC+7; session = the shift session with `OpenedAt <= purchased_at` and (`ClosedAt` is null or
    `purchased_at < ClosedAt`), any status, else null), add each line's quantity to the daily row and, with a session, to
-   the session row (upsert; sum lines of the same code first). A fractional `Quantity` is rounded half away from zero
-   and logged as a Warning. A unique-key race on the counted row means it was counted already: skip.
+   the session row (upsert; sum lines of the same code first). A fractional `Quantity` is kept (up to 3 decimals), see
+   [plan 11](11-fractional-quantities.md). A unique-key race on the counted row means it was counted already: skip.
 4. **Cancellations**: list status 2 in the window. For each id that is counted and not yet `cancelled_at`: get the
    detail again and, in one transaction, subtract its lines from the day and session stored on the counted row (never
    below 0) and set `cancelled_at`.

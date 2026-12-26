@@ -78,7 +78,8 @@ recomputes history from changed products.
 | 7 | chef-lan | [Products not stock-tracked](plans/07-track-stock-flag.md) (`track_stock`) | done |
 | 8 | chef-lan | [Product image](plans/08-product-image.md) (`image_url`; image upload also for `stock.catalog.manage`) | done |
 | 9 | chef-lan | [KiotViet product import](plans/09-kiotviet-product-import.md) (.xlsx preview and apply, `kiotviet_code`) | done |
-| 10 | chef-lan | [KiotViet sales sync](plans/10-kiotviet-sales-sync.md) (polling, sold per day and per shift, no invoice content stored) | done, live check pending |
+| 10 | chef-lan | [KiotViet sales sync](plans/10-kiotviet-sales-sync.md) (polling, sold per day and per shift, no invoice content stored) | done, live check passed 2026-12-26 |
+| 11 | chef-lan | [Fractional quantities](plans/11-fractional-quantities.md) (every stock quantity `numeric(12,3)`, the shop sells halves) | done |
 | A24 | chef-lan-admin | [Admin plan 24](../../../chef-lan-admin/docs/plans/24-bff-login-permissions.md): login through the BFF, menu and routes by permission | done, deployed 2026-12-25 |
 | A25 | chef-lan-admin | [Admin plan 25](../../../chef-lan-admin/docs/plans/25-staff-and-groups.md): staff and groups screens | todo (after 6) |
 | A26 | chef-lan-admin | [Admin plan 26](../../../chef-lan-admin/docs/plans/26-stock-screens.md): stock screens (batches, shift, reports, catalog) | todo (after 7) |

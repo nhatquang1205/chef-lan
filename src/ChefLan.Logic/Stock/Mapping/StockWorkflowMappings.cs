@@ -15,11 +15,11 @@ internal static class StockWorkflowMappings
             batch.ProductCode,
             batch.ProductName,
             batch.Unit,
-            batch.Quantity,
+            StockQuantity.Normalize(batch.Quantity),
             batch.Note,
             batch.Status,
             batch.SessionId,
-            batch.ApprovedQuantity,
+            StockQuantity.Normalize(batch.ApprovedQuantity),
             batch.ApprovedAt,
             batch.ApprovedByName,
             batch.EnteredByUserId,
@@ -32,15 +32,15 @@ internal static class StockWorkflowMappings
             line.ProductCode,
             line.ProductName,
             line.Unit,
-            line.Opening,
-            line.Produced,
-            line.Sold,
-            line.Waste,
-            line.Expected,
-            line.Counted,
-            line.HandoverCounted,
-            line.FinalCounted,
-            line.Variance);
+            StockQuantity.Normalize(line.Opening),
+            StockQuantity.Normalize(line.Produced),
+            StockQuantity.Normalize(line.Sold),
+            StockQuantity.Normalize(line.Waste),
+            StockQuantity.Normalize(line.Expected),
+            StockQuantity.Normalize(line.Counted),
+            StockQuantity.Normalize(line.HandoverCounted),
+            StockQuantity.Normalize(line.FinalCounted),
+            StockQuantity.Normalize(line.Variance));
 
     public static WasteEntryResponse ToResponse(this WasteEntry entry) =>
         new(
@@ -49,7 +49,7 @@ internal static class StockWorkflowMappings
             entry.ProductCode,
             entry.ProductName,
             entry.Unit,
-            entry.Quantity,
+            StockQuantity.Normalize(entry.Quantity),
             entry.Reason,
             entry.Note);
 

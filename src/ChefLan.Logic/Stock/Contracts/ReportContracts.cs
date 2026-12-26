@@ -37,10 +37,10 @@ public sealed record SummaryItemResponse(
     string ProductCode,
     string ProductName,
     string Unit,
-    int Produced,
-    int Sold,
-    int Waste,
-    int Variance);
+    decimal Produced,
+    decimal Sold,
+    decimal Waste,
+    decimal Variance);
 
 public sealed record DifferenceResponse(
     DifferenceType Type,
@@ -51,9 +51,9 @@ public sealed record DifferenceResponse(
     string ProductCode,
     string ProductName,
     string Unit,
-    int Entered,
-    int Actual,
-    int Difference,
+    decimal Entered,
+    decimal Actual,
+    decimal Difference,
     string EnteredByName,
     string? ApprovedByName,
     string? Note);
@@ -70,4 +70,4 @@ public sealed record CurrentStockItemResponse(
     string ProductCode,
     string ProductName,
     string Unit,
-    int Quantity);
+    decimal Quantity);

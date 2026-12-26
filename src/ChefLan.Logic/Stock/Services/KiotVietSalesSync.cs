@@ -198,7 +198,7 @@ internal sealed class KiotVietSalesSync(
         return written.IsSuccess ? Result.Success() : Result.Failure(written.Error);
     }
 
-    /// <summary>One line per normalized code, in whole units.</summary>
+    /// <summary>One line per normalized code, to at most 3 decimals.</summary>
     private List<KiotVietSoldLine> Totals(long invoiceId, IReadOnlyList<KiotVietInvoiceLine> lines)
     {
         var totals = new List<KiotVietSoldLine>();
@@ -212,7 +212,7 @@ internal sealed class KiotVietSalesSync(
             }
 
             var sum = group.Sum(l => l.Quantity);
-            var quantity = (int)Math.Round(sum, MidpointRounding.AwayFromZero);
+            var quantity = Math.Round(sum, StockQuantity.Decimals, MidpointRounding.AwayFromZero);
 
             if (sum != quantity)
             {

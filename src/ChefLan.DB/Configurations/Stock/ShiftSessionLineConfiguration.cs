@@ -31,15 +31,23 @@ public sealed class ShiftSessionLineConfiguration : IEntityTypeConfiguration<Shi
 
         builder.Property(l => l.Unit).HasMaxLength(30).IsRequired();
 
-        builder.Property(l => l.Opening).HasDefaultValue(0);
+        builder.Property(l => l.Opening).HasPrecision(12, 3).HasDefaultValue(0m);
 
-        builder.Property(l => l.Produced).HasDefaultValue(0);
+        builder.Property(l => l.Produced).HasPrecision(12, 3).HasDefaultValue(0m);
 
-        builder.Property(l => l.Sold).HasDefaultValue(0);
+        builder.Property(l => l.Sold).HasPrecision(12, 3).HasDefaultValue(0m);
 
-        builder.Property(l => l.Waste).HasDefaultValue(0);
+        builder.Property(l => l.Waste).HasPrecision(12, 3).HasDefaultValue(0m);
 
-        builder.Property(l => l.Expected).HasDefaultValue(0);
+        builder.Property(l => l.Expected).HasPrecision(12, 3).HasDefaultValue(0m);
+
+        builder.Property(l => l.Counted).HasPrecision(12, 3);
+
+        builder.Property(l => l.HandoverCounted).HasPrecision(12, 3);
+
+        builder.Property(l => l.FinalCounted).HasPrecision(12, 3);
+
+        builder.Property(l => l.Variance).HasPrecision(12, 3);
 
         builder.HasOne<ShiftSession>()
             .WithMany(s => s.Lines)

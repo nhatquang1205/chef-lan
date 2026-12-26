@@ -3,7 +3,7 @@ using ChefLan.Domain.Stock.Entities;
 namespace ChefLan.Logic.Stock.Interfaces;
 
 /// <summary>Quantity of one normalized KiotViet item code.</summary>
-public sealed record KiotVietSoldLine(string KiotVietCode, string ProductName, int Quantity);
+public sealed record KiotVietSoldLine(string KiotVietCode, string ProductName, decimal Quantity);
 
 public interface IKiotVietSalesRepository
 {

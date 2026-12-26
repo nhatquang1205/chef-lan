@@ -33,7 +33,7 @@ internal sealed class KiotVietSalesService(
                 return new KiotVietSalesItemResponse(
                     g.Key,
                     g.OrderByDescending(r => r.BusinessDate).First().ProductName,
-                    g.Sum(r => r.Quantity),
+                    StockQuantity.Normalize(g.Sum(r => r.Quantity)),
                     product?.Id,
                     product?.Category?.Name);
             })
@@ -46,7 +46,7 @@ internal sealed class KiotVietSalesService(
             .ThenBy(i => i.KiotVietCode, StringComparer.Ordinal)
             .ToList();
 
-        return new KiotVietSalesResponse(items, items.Sum(i => i.Quantity), await SyncAsync(cancellationToken));
+        return new KiotVietSalesResponse(items, StockQuantity.Normalize(items.Sum(i => i.Quantity)), await SyncAsync(cancellationToken));
     }
 
     public async Task<Result<KiotVietSessionSalesResponse>> GetSessionSalesAsync(
@@ -67,7 +67,7 @@ internal sealed class KiotVietSalesService(
             .ThenBy(r => VietnameseSlugGenerator.Fold(r.ProductName), StringComparer.Ordinal)
             .ThenBy(r => r.KiotVietCode, StringComparer.Ordinal)
             .Select(r => new KiotVietSessionSaleItemResponse(
-                r.KiotVietCode, r.ProductName, r.Quantity, catalog.GetValueOrDefault(r.KiotVietCode)?.Id))
+                r.KiotVietCode, r.ProductName, StockQuantity.Normalize(r.Quantity), catalog.GetValueOrDefault(r.KiotVietCode)?.Id))
             .ToList();
 
         return new KiotVietSessionSalesResponse(items, await SyncAsync(cancellationToken));

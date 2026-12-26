@@ -16,7 +16,7 @@ public sealed class WasteEntry : AuditableEntity
 
     public string Unit { get; set; } = string.Empty;
 
-    public int Quantity { get; set; }
+    public decimal Quantity { get; set; }
 
     public WasteReason Reason { get; set; }
 

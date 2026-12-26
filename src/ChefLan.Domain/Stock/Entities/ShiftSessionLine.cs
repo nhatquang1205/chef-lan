@@ -15,23 +15,23 @@ public sealed class ShiftSessionLine
 
     public string Unit { get; set; } = string.Empty;
 
-    public int Opening { get; set; }
+    public decimal Opening { get; set; }
 
-    public int Produced { get; set; }
+    public decimal Produced { get; set; }
 
-    public int Sold { get; set; }
+    public decimal Sold { get; set; }
 
-    public int Waste { get; set; }
+    public decimal Waste { get; set; }
 
-    public int Expected { get; set; }
+    public decimal Expected { get; set; }
 
     /// <summary>The outgoing seller's count; null until the session is closed.</summary>
-    public int? Counted { get; set; }
+    public decimal? Counted { get; set; }
 
     /// <summary>The incoming seller's own count, only when entered.</summary>
-    public int? HandoverCounted { get; set; }
+    public decimal? HandoverCounted { get; set; }
 
-    public int? FinalCounted { get; set; }
+    public decimal? FinalCounted { get; set; }
 
-    public int? Variance { get; set; }
+    public decimal? Variance { get; set; }
 }

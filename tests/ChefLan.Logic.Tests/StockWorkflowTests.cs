@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ChefLan.Commons.Pagination;
 using ChefLan.Commons.Results;
 using ChefLan.Commons.Time;
@@ -50,14 +51,14 @@ public sealed class StockWorkflowTests
 
     private StockReportService Reports => new(_store, _store);
 
-    private async Task<SessionResponse> TakeOver(long shift, params (long Product, int Quantity)[] counts) =>
+    private async Task<SessionResponse> TakeOver(long shift, params (long Product, decimal Quantity)[] counts) =>
         (await Sessions.TakeOverAsync(
             new(shift, counts.Select(c => new CountRequest(c.Product, c.Quantity)).ToList()), Seller)).Value;
 
-    private async Task<BatchResponse> Bake(long product, int quantity, StockActor? actor = null) =>
+    private async Task<BatchResponse> Bake(long product, decimal quantity, StockActor? actor = null) =>
         (await Batches.CreateAsync(new(product, quantity, null), actor ?? Baker)).Value;
 
-    private Task<Result<BatchResponse>> Approve(long batch, int? quantity = null) =>
+    private Task<Result<BatchResponse>> Approve(long batch, decimal? quantity = null) =>
         Batches.ApproveAsync(batch, new(quantity), Seller);
 
     private Task<Result<SessionResponse>> Close(
@@ -378,6 +379,72 @@ public sealed class StockWorkflowTests
         var closed = await Reports.GetCurrentStockAsync();
         Assert.Equal((CurrentStockBasis.Closed, session.Id), (closed.Basis, closed.SessionId));
         Assert.Equal([("BM", 4)], closed.Items.Select(i => (i.ProductCode, i.Quantity)));
+    }
+
+    [Fact]
+    public async Task Halves_are_kept_through_close_and_take_over()
+    {
+        var session = await TakeOver(_morning, (_bread, 2.500m));
+        await Approve((await Bake(_bread, 0.5m)).Id, 1.5m);
+
+        var closed = (await Close(
+            session.Id, [new(_bread, 2.5m, 0.5m)], new WasteRequest(_bread, 0.5m, WasteReason.Expired, null))).Value;
+
+        var line = Line(closed, _bread);
+        Assert.Equal(
+            (2.5m, 1.5m, 2.5m, 0.5m, 1m, 0.5m, -0.5m),
+            (line.Opening, line.Produced, line.Sold, line.Waste, line.Expected, line.Counted, line.Variance));
+
+        var next = await TakeOver(_evening);
+
+        Assert.Equal(0.5m, Line(next, _bread).Opening);
+        Assert.Equal(0.5m, Assert.Single((await Reports.GetCurrentStockAsync()).Items).Quantity);
+        Assert.Equal(-0.5m, Assert.Single((await Reports.GetSummaryAsync(Range)).Items).Variance);
+    }
+
+    [Fact]
+    public async Task Responses_carry_no_trailing_zeros()
+    {
+        // As read back from numeric(12,3).
+        var session = await TakeOver(_morning, (_bread, 5.000m));
+        var closed = (await Close(session.Id, [new(_bread, 2.500m, 2.500m)])).Value;
+
+        var json = JsonSerializer.Serialize(Line(closed, _bread));
+
+        Assert.Contains("\"Opening\":5,", json);
+        Assert.Contains("\"Sold\":2.5,", json);
+        Assert.Contains("\"Variance\":0}", json);
+    }
+
+    [Fact]
+    public void Quantities_take_up_to_3_decimals()
+    {
+        var batch = new BatchRequestValidator();
+        var approve = new ApproveBatchRequestValidator();
+        var takeOver = new TakeOverRequestValidator();
+        var close = new CloseSessionRequestValidator();
+
+        foreach (var quantity in new[] { 0.5m, 2.125m, 2.5000m, 1_000_000m })
+        {
+            Assert.True(batch.Validate(new BatchRequest(1, quantity, null)).IsValid);
+            Assert.True(approve.Validate(new ApproveBatchRequest(quantity)).IsValid);
+            Assert.True(takeOver.Validate(new TakeOverRequest(1, [new(1, quantity)])).IsValid);
+            Assert.True(close.Validate(new CloseSessionRequest(
+                [new(1, quantity, quantity)], [new(1, quantity, WasteReason.Expired, null)])).IsValid);
+        }
+
+        foreach (var quantity in new[] { 0.1234m, 1_000_000.001m })
+        {
+            Assert.False(batch.Validate(new BatchRequest(1, quantity, null)).IsValid);
+            Assert.False(approve.Validate(new ApproveBatchRequest(quantity)).IsValid);
+            Assert.False(takeOver.Validate(new TakeOverRequest(1, [new(1, quantity)])).IsValid);
+            Assert.False(close.Validate(new CloseSessionRequest([new(1, quantity, 0)], null)).IsValid);
+            Assert.False(close.Validate(new CloseSessionRequest([new(1, 0, quantity)], null)).IsValid);
+            Assert.False(close.Validate(new CloseSessionRequest(null, [new(1, quantity, WasteReason.Expired, null)])).IsValid);
+        }
+
+        Assert.False(batch.Validate(new BatchRequest(1, 0m, null)).IsValid);
+        Assert.False(close.Validate(new CloseSessionRequest(null, [new(1, 0m, WasteReason.Expired, null)])).IsValid);
     }
 
     [Fact]

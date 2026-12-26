@@ -10,7 +10,7 @@ public sealed class BatchConfiguration : IEntityTypeConfiguration<Batch>
     {
         builder.ToTable("batches", ChefLanSchemas.Stock, t =>
         {
-            t.HasCheckConstraint("ck_batches_quantity_positive", "quantity >= 1");
+            t.HasCheckConstraint("ck_batches_quantity_positive", "quantity > 0");
             t.HasCheckConstraint(
                 "ck_batches_approved_quantity_non_negative",
                 "approved_quantity IS NULL OR approved_quantity >= 0");
@@ -30,6 +30,10 @@ public sealed class BatchConfiguration : IEntityTypeConfiguration<Batch>
         builder.Property(b => b.ProductName).HasMaxLength(200).IsRequired();
 
         builder.Property(b => b.Unit).HasMaxLength(30).IsRequired();
+
+        builder.Property(b => b.Quantity).HasPrecision(12, 3);
+
+        builder.Property(b => b.ApprovedQuantity).HasPrecision(12, 3);
 
         builder.Property(b => b.Note).HasMaxLength(500);
 

@@ -11,7 +11,7 @@ namespace ChefLan.Logic.Stock.Services;
 internal static class ShiftLedger
 {
     /// <summary>Approved quantity per product. A product with approved batches is present even when they add up to 0.</summary>
-    public static Dictionary<long, int> Produced(IEnumerable<Batch> batches) =>
+    public static Dictionary<long, decimal> Produced(IEnumerable<Batch> batches) =>
         batches
             .Where(b => b.Status == BatchStatus.Approved)
             .GroupBy(b => b.ProductId)
