@@ -127,7 +127,7 @@ internal static class KiotVietImport
     {
         var row = new ProductImportRow(
             line.RowNumber, line.Code, line.Name, line.Group, line.Price,
-            ProductImportAction.Error, null, null, [], line.Error);
+            ProductImportAction.Error, null, null, [], line.Error, null);
 
         if (line.Error is not null)
         {
@@ -170,6 +170,7 @@ internal static class KiotVietImport
             ProductId = product.Id,
             Code = product.Code,
             Changes = changes,
+            TrackStock = product.TrackStock,
         };
     }
 }

@@ -22,6 +22,7 @@ public sealed record ProductImportGroup(string Name, int RowCount, long? Categor
 /// <summary>
 /// <c>Code</c> is our product code: the one a new product will get, or the matched product's. An <c>Error</c> row has no
 /// code, and a null KiotViet code, name or price where the file's value is missing or unusable.
+/// <c>TrackStock</c> is the matched product's current tracking, null when there is none.
 /// </summary>
 public sealed record ProductImportRow(
     int RowNumber,
@@ -33,7 +34,8 @@ public sealed record ProductImportRow(
     long? ProductId,
     string? Code,
     IReadOnlyList<string> Changes,
-    string? Error);
+    string? Error,
+    bool? TrackStock);
 
 public sealed record ProductImportMissing(long ProductId, string Code, string Name, string KiotVietCode);
 

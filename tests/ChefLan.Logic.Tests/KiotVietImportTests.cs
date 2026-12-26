@@ -85,7 +85,7 @@ public sealed class KiotVietImportTests
         Assert.Equal(changes.Length == 0 ? ProductImportAction.Unchanged : ProductImportAction.Update, row.Action);
         Assert.Equal((product.Id, "MINE"), (row.ProductId!.Value, row.Code));
 
-        var result = await ApplyAsync();
+        var result = await ApplyAsync(group);
 
         Assert.Equal(changes.Length == 0 ? (0, 1) : (1, 0), (result.Updated, result.Unchanged));
         Assert.Single(_stock.Items);
@@ -94,7 +94,7 @@ public sealed class KiotVietImportTests
             group.Trim().Length == 0 ? null : _stock.CategoryItems.Single(c => c.Name.Equals(group.Trim(), StringComparison.OrdinalIgnoreCase)).Id,
             product.CategoryId);
 
-        // Never taken from the file.
+        // Never taken from the file (tracking follows the ticks, not the file).
         Assert.Equal(("MINE", "hộp", 2, true, "https://example.com/a.webp"),
             (product.Code, product.Unit, product.ShelfLifeDays!.Value, product.TrackStock, product.ImageUrl));
     }
@@ -198,14 +198,47 @@ public sealed class KiotVietImportTests
         Assert.Null(Product("A4").CategoryId);
         Assert.Equal([true, false], (await PreviewAsync()).Groups.Select(g => g.TrackStock));
 
-        // New ticks apply to the category, not to products that already exist.
-        await ApplyAsync("Cake");
+        // New ticks apply to existing products too; one without a group keeps its value.
+        Product("A4").TrackStock = true;
 
+        Assert.Equal(new ProductImportResult(0, 3, 1, 0, 0), await ApplyAsync("Cake"));
         Assert.Equal(
             (false, true),
             (Category("Bread").TrackStockOnImport, Category("Cake").TrackStockOnImport));
+        Assert.Equal(
+            [false, true, false, true],
+            new[] { "A1", "A2", "A3", "A4" }.Select(c => Product(c).TrackStock));
+    }
+
+    [Fact]
+    public async Task A_tracking_only_change_counts_as_updated_and_products_not_in_the_file_keep_theirs()
+    {
+        File(Row("A1"), Row("A2"), Row("A3"));
+        await ApplyAsync("Bánh");
+
+        File(Row("A1"), Row("A2", name: "Bagel"));
+
+        Assert.Equal(new ProductImportResult(0, 2, 0, 0, 0), await ApplyAsync());
+        Assert.Equal(
+            [false, false, true],
+            new[] { "A1", "A2", "A3" }.Select(c => Product(c).TrackStock));
+        Assert.Equal(new ProductImportResult(0, 0, 2, 0, 0), await ApplyAsync());
+        Assert.Equal(new ProductImportResult(0, 2, 0, 0, 0), await ApplyAsync("bánh"));
         Assert.True(Product("A1").TrackStock);
-        Assert.False(Product("A2").TrackStock);
+    }
+
+    [Fact]
+    public async Task Preview_rows_carry_the_current_tracking_of_matched_products()
+    {
+        File(Row("A1"), Row("A2"));
+        await ApplyAsync("Bánh");
+        Product("A2").TrackStock = false;
+
+        File(Row("A1"), Row("A2", name: "Bagel"), Row("A3"), Row("A4", price: "x"));
+        var preview = await PreviewAsync();
+
+        Assert.Equal([true, false, null, null], preview.Rows.Select(r => r.TrackStock));
+        Assert.Equal(new ProductImportCounts(1, 1, 1, 1), preview.Counts);
     }
 
     [Fact]

@@ -165,8 +165,11 @@ Every stock route starts with `/api/v1/stock/` (the BFF forwards it unchanged) a
   KiotViet export, read by MiniExcel behind `ISpreadsheetReader`; rules in `KiotVietImport`, pure). Stateless: apply
   recomputes from the file. `products.kiotviet_code` (KiotViet "Item code", set only by the import) is the match key,
   and will be for the coming sales sync; our `code` is separate and may differ. A match gets name, category and sale
-  price only; a deleted product is created again. `product_categories.track_stock_on_import` remembers the ticks, which
-  apply to new products only.
+  price, plus tracking; a deleted product is created again. The ticks set `track_stock` on every product of the file's
+  groups, new or existing (plan 13; a tracking-only change counts as updated; no group or not in the file = unchanged),
+  and `product_categories.track_stock_on_import` remembers them.
+- Deleting a shift (`DELETE /stock/shifts/{id}`) is **Admin only** (`AdminOnly`); create and edit stay
+  `stock.catalog.manage`.
 - Products have an optional `image_url` (plan 8), for the admin only: session lines and reports do not snapshot it.
 
 **KiotViet sales sync** (`docs/stock/plans/10-kiotviet-sales-sync.md`), things that bite:

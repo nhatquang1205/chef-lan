@@ -81,6 +81,7 @@ internal sealed class ProductImportService(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         var byId = current.Products.ToDictionary(p => p.Id);
+        var trackingOnly = 0;
 
         foreach (var row in preview.Rows)
         {
@@ -97,9 +98,26 @@ internal sealed class ProductImportService(
                 };
                 products.Add(product);
             }
-            else if (row.Action == ProductImportAction.Update)
+            else if (row.Action != ProductImportAction.Error)
             {
                 product = byId[row.ProductId!.Value];
+
+                if (row.Group is not null)
+                {
+                    var track = tracked.Contains(row.Group);
+
+                    if (row.Action == ProductImportAction.Unchanged && product.TrackStock != track)
+                    {
+                        trackingOnly++;
+                    }
+
+                    product.TrackStock = track;
+                }
+
+                if (row.Action == ProductImportAction.Unchanged)
+                {
+                    continue;
+                }
             }
             else
             {
@@ -118,8 +136,8 @@ internal sealed class ProductImportService(
 
         return new ProductImportResult(
             preview.Counts.Create,
-            preview.Counts.Update,
-            preview.Counts.Unchanged,
+            preview.Counts.Update + trackingOnly,
+            preview.Counts.Unchanged - trackingOnly,
             preview.Counts.Error,
             categoriesCreated);
     }

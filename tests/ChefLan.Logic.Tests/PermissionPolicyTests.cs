@@ -19,7 +19,7 @@ public sealed class PermissionPolicyTests
 
         claims.AddRange(permissions.Select(p => new Claim(ChefLanClaimTypes.Permission, p)));
 
-        return new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
+        return new ClaimsPrincipal(new ClaimsIdentity(claims, "test", ChefLanClaimTypes.Name, ChefLanClaimTypes.Role));
     }
 
     private static ServiceProvider Services()
@@ -108,6 +108,16 @@ public sealed class PermissionPolicyTests
             .GetPolicy(ChefLanPolicies.StockAccess)!;
 
         Assert.Equal([ChefLanAuthSchemes.Internal], policy.AuthenticationSchemes);
+    }
+
+    [Fact]
+    public async Task Admin_only_refuses_staff_with_stock_permissions()
+    {
+        Assert.True(await Allowed(Principal(TokenActorType.Staff, ChefLanRoles.Admin), ChefLanPolicies.AdminOnly));
+        Assert.False(await Allowed(
+            Principal(TokenActorType.Staff, ChefLanRoles.Staff, Permissions.StockCatalogManage),
+            ChefLanPolicies.AdminOnly));
+        Assert.False(await Allowed(Principal(TokenActorType.Customer, ChefLanRoles.Admin), ChefLanPolicies.AdminOnly));
     }
 
     [Theory]

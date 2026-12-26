@@ -39,7 +39,7 @@ public sealed class ShiftsController(IShiftService shifts) : ControllerBase
         (await shifts.UpdateAsync(id, request, cancellationToken)).ToActionResult(this);
 
     [HttpDelete("{id:long}")]
-    [Authorize(Policy = Permissions.StockCatalogManage)]
+    [Authorize(Policy = ChefLanPolicies.AdminOnly)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<ActionResult> Delete(long id, CancellationToken cancellationToken) =>
         (await shifts.DeleteAsync(id, cancellationToken)).ToActionResult(this);

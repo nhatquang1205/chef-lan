@@ -81,6 +81,7 @@ recomputes history from changed products.
 | 10 | chef-lan | [KiotViet sales sync](plans/10-kiotviet-sales-sync.md) (polling, sold per day and per shift; storage replaced by plan 12) | done, live check passed 2026-12-26 |
 | 11 | chef-lan | [Fractional quantities](plans/11-fractional-quantities.md) (every stock quantity `numeric(12,3)`, the shop sells halves) | done |
 | 12 | chef-lan | [KiotViet invoice lines](plans/12-kiotviet-invoice-lines.md) (sales stored per invoice line; time span and category filters) | done, backfill to be checked after deploy |
+| 13 | chef-lan | [Import ticks apply to existing products; bakery groups tracked; Admin-only shift delete](plans/13-import-tracking-and-shift-delete.md) | done |
 | A24 | chef-lan-admin | [Admin plan 24](../../../chef-lan-admin/docs/plans/24-bff-login-permissions.md): login through the BFF, menu and routes by permission | done, deployed 2026-12-25 |
 | A25 | chef-lan-admin | [Admin plan 25](../../../chef-lan-admin/docs/plans/25-staff-and-groups.md): staff and groups screens | todo (after 6) |
 | A26 | chef-lan-admin | [Admin plan 26](../../../chef-lan-admin/docs/plans/26-stock-screens.md): stock screens (batches, shift, reports, catalog) | todo (after 7) |
